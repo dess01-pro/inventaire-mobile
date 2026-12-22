@@ -1,0 +1,676 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#17365D">
+    <title>Inventaire Mobile</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f4f8;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #17365D;
+        }
+
+        .conteneur {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 450px;
+            margin: auto;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 15px;
+            margin-top: 8px;
+            font-size: 18px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            margin-top: 20px;
+            background: #17365D;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>INVENTAIRE</h1>
+
+<h2>GESTION DES LISTES</h2>
+
+<label>Nom de la nouvelle liste</label>
+<input type="text" id="nomListe"
+       placeholder="Ex : Inventaire général 2026">
+
+<button onclick="creerListe()">
+    CREER UNE LISTE
+</button>
+
+<h3>Mes listes d'inventaire</h3>
+
+<div id="listeInventaires">
+    Aucune liste créée.
+</div>
+
+<hr>
+
+<h2>INVENTAIRE EN COURS</h2>
+
+<label>Choisir une liste</label>
+
+<select id="listeActive" onchange="selectionnerListe()">
+    <option value="">-- Choisir un inventaire --</option>
+</select>
+
+<p id="messageListe">
+    Aucune liste sélectionnée.
+</p>
+
+</div>
+
+<hr>
+
+
+<h2>GESTION DU CATALOGUE</h2>
+
+<label>Code-barres</label>
+<input type="text" id="catCode" placeholder="Code-barres">
+
+<label>Référence</label>
+<input type="text" id="catReference" placeholder="Référence article">
+
+<label>Désignation</label>
+<input type="text" id="catDesignation" placeholder="Nom de l'article">
+
+<button onclick="ajouterCatalogue()">
+    AJOUTER AU CATALOGUE
+</button>
+
+<h3>Articles dans le catalogue</h3>
+
+<div id="listeCatalogue">
+    Aucun article dans le catalogue.
+</div>
+
+<hr>
+
+
+    <div class="conteneur">
+
+     
+<label>Code-barres</label>
+<input
+    type="text"
+    id="code"
+    placeholder="Scanner ou saisir le code"
+    autocomplete="off"
+    oninput="rechercherArticle()"
+    onkeydown="gererToucheScan(event)"
+    <button type="button" onclick="demarrerScanner()">
+    📷 Scanner avec la caméra
+</button>
+
+<div id="lecteurCodeBarres" style="width: 100%; max-width: 400px;"></div>
+
+<p id="statutScanner"></p>
+>
+
+<p id="statutArticle"></p>
+
+<label>Référence</label>
+<input
+    type="text"
+    id="reference"
+    placeholder="Référence automatique"
+    readonly
+>
+
+<label>Désignation</label>
+<input
+    type="text"
+    id="designation"
+    placeholder="Désignation automatique"
+    readonly
+>
+   
+
+        <label>Quantité</label>
+        <input type="number" id="quantite" placeholder="0">
+
+        <button onclick="validerArticle()">VALIDER</button>        
+
+<hr>
+
+<h2>COMPTAGES DE LA LISTE ACTIVE</h2>
+
+<div id="listeComptages">
+    Aucun comptage enregistré.
+</div>
+    
+<hr>
+
+<h2>Articles inventoriés</h2>
+
+<div id="listeArticles">
+    Aucun article enregistré.
+</div>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+
+
+let articles = JSON.parse(localStorage.getItem("inventaire") || "[]");
+
+
+// BASE DE DONNEES DU CATALOGUE
+
+let catalogue = JSON.parse(
+    localStorage.getItem("catalogue") || "[]"
+);
+
+// AJOUTER UN ARTICLE AU CATALOGUE
+
+
+function ajouterCatalogue() {
+
+    const code = document.getElementById("catCode").value.trim();
+    const reference = document.getElementById("catReference").value.trim();
+    const designation = document.getElementById("catDesignation").value.trim();
+
+    if (!code || !designation) {
+        alert("Le code-barres et la désignation sont obligatoires.");
+        return;
+    }
+
+    const existe = catalogue.some(article => article.code === code);
+
+    if (existe) {
+        alert("Cet article existe déjà dans le catalogue.");
+        return;
+    }
+
+    catalogue.push({
+        code: code,
+        reference: reference,
+        designation: designation
+    });
+
+    localStorage.setItem("catalogue", JSON.stringify(catalogue));
+
+    afficherCatalogue();
+
+    document.getElementById("catCode").value = "";
+    document.getElementById("catReference").value = "";
+    document.getElementById("catDesignation").value = "";
+
+    alert("Article ajouté au catalogue !");
+}
+
+function afficherCatalogue() {
+
+    const liste = document.getElementById("listeCatalogue");
+
+    liste.innerHTML = "";
+
+    if (catalogue.length === 0) {
+        liste.textContent = "Aucun article dans le catalogue.";
+        return;
+    }
+
+    catalogue.forEach(article => {
+
+        const ligne = document.createElement("div");
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#d9eaf7";
+        ligne.style.borderRadius = "8px";
+
+        const nom = document.createElement("strong");
+        nom.textContent = article.designation;
+
+        const details = document.createElement("p");
+        details.textContent =
+            "Code : " + article.code +
+            " | Référence : " + (article.reference || "Non renseignée");
+
+        ligne.appendChild(nom);
+        ligne.appendChild(details);
+
+        liste.appendChild(ligne);
+    });
+}
+
+afficherCatalogue();
+
+
+function rechercherArticle() {
+
+    const code = document.getElementById("code").value.trim();
+
+    const designation = document.getElementById("designation");
+    const reference = document.getElementById("reference");
+    const statut = document.getElementById("statutArticle");
+
+    designation.value = "";
+    reference.value = "";
+
+    if (code === "") {
+        statut.textContent = "";
+        return;
+    }
+
+    const article = catalogue.find(
+        item => item.code === code
+    );
+
+    if (article) {
+
+        designation.value = article.designation;
+        reference.value = article.reference || "";
+
+        statut.textContent = "Article reconnu !";
+        statut.style.color = "green";
+
+    } else {
+
+        statut.textContent = "Article inconnu : " + code;
+        statut.style.color = "red";
+
+    }
+}
+
+function gererToucheScan(event) {
+
+    if (event.key === "Enter") {
+
+        event.preventDefault();
+
+        const designation = document.getElementById("designation").value;
+
+        if (designation !== "") {
+            document.getElementById("quantite").focus();
+        }
+    }
+}
+
+function afficherArticles() {
+
+    const liste = document.getElementById("listeArticles");
+    liste.innerHTML = "";
+
+    if (articles.length === 0) {
+        liste.textContent = "Aucun article enregistré.";
+        return;
+    }
+
+    articles.forEach(article => {
+
+        const ligne = document.createElement("div");
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#e2f0d9";
+        ligne.style.borderRadius = "8px";
+
+        const nom = document.createElement("strong");
+        nom.textContent = article.designation || "Sans désignation";
+
+        const details = document.createElement("p");
+        details.textContent =
+            "Code : " + article.code +
+            " | Quantité : " + article.quantite;
+
+        ligne.appendChild(nom);
+        ligne.appendChild(details);
+        liste.appendChild(ligne);
+    });
+}
+
+let listesInventaire = JSON.parse(
+    localStorage.getItem("listesInventaire") || "[]"
+);
+let listeActiveId = localStorage.getItem("listeActiveId") || "";
+
+let comptagesInventaire = JSON.parse(
+    localStorage.getItem("comptagesInventaire") || "[]"
+);
+
+function creerListe() {
+
+    const nom = document.getElementById("nomListe").value.trim();
+
+    if (nom === "") {
+        alert("Merci de donner un nom à la liste.");
+        return;
+    }
+
+    const existe = listesInventaire.some(
+        liste => liste.nom.toLowerCase() === nom.toLowerCase()
+    );
+
+    if (existe) {
+        alert("Cette liste existe déjà.");
+        return;
+    }
+
+    listesInventaire.push({
+        id: Date.now().toString(),
+        nom: nom,
+        dateCreation: new Date().toISOString(),
+        statut: "En cours"
+    });
+
+    localStorage.setItem(
+        "listesInventaire",
+        JSON.stringify(listesInventaire)
+    );
+
+    afficherListes();
+    actualiserSelection();
+
+    document.getElementById("nomListe").value = "";
+
+    alert("Nouvelle liste créée !");
+}
+
+function actualiserSelection() {
+
+    const select = document.getElementById("listeActive");
+
+    select.innerHTML = "";
+
+    const choix = document.createElement("option");
+    choix.value = "";
+    choix.textContent = "-- Choisir un inventaire --";
+    select.appendChild(choix);
+
+    listesInventaire.forEach(liste => {
+
+        const option = document.createElement("option");
+
+        option.value = liste.id;
+        option.textContent = liste.nom;
+
+        select.appendChild(option);
+    });
+
+    select.value = listeActiveId;
+
+    if (select.value !== listeActiveId) {
+        listeActiveId = "";
+        localStorage.removeItem("listeActiveId");
+    }
+
+    afficherSelection();
+}
+
+function selectionnerListe() {
+
+    listeActiveId = document.getElementById("listeActive").value;
+
+    if (listeActiveId) {
+        localStorage.setItem("listeActiveId", listeActiveId);
+    } else {
+        localStorage.removeItem("listeActiveId");
+    }
+
+    afficherSelection();
+}
+
+function afficherSelection() {
+
+    const message = document.getElementById("messageListe");
+
+    const liste = listesInventaire.find(
+        item => item.id === listeActiveId
+    );
+
+    if (!liste) {
+        message.textContent = "Aucune liste sélectionnée.";
+        return;
+    }
+
+    message.textContent = "Inventaire actif : " + liste.nom;
+    afficherComptages();
+}
+
+actualiserSelection();
+
+function afficherListes() {
+
+    const zone = document.getElementById("listeInventaires");
+
+    zone.innerHTML = "";
+
+    if (listesInventaire.length === 0) {
+        zone.textContent = "Aucune liste créée.";
+        return;
+    }
+
+    listesInventaire.forEach(liste => {
+
+        const ligne = document.createElement("div");
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#e2f0d9";
+        ligne.style.borderRadius = "8px";
+
+        const nom = document.createElement("strong");
+        nom.textContent = liste.nom;
+
+        const date = document.createElement("p");
+        date.textContent =
+            "Créée le : " +
+            new Date(liste.dateCreation).toLocaleDateString("fr-FR");
+
+        ligne.appendChild(nom);
+        ligne.appendChild(date);
+
+        zone.appendChild(ligne);
+    });
+}
+
+afficherListes();
+
+
+function validerArticle() {
+
+    const code = document.getElementById("code").value.trim();
+    const designation = document.getElementById("designation").value.trim();
+    const reference = document.getElementById("reference").value.trim();
+    const quantite = document.getElementById("quantite").value;
+
+    if (!listeActiveId) {
+        alert("Merci de sélectionner une liste d'inventaire.");
+        return;
+    }
+
+    if (
+        code === "" ||
+        quantite === "" ||
+        !Number.isSafeInteger(Number(quantite)) ||
+        Number(quantite) < 0
+    ) {
+        alert("Merci de renseigner un code et une quantité valide.");
+        return;
+    }
+
+    const liste = listesInventaire.find(
+        item => item.id === listeActiveId
+    );
+
+    if (!liste) {
+        alert("Liste introuvable.");
+        return;
+    }
+
+    comptagesInventaire.push({
+
+        reference: reference,
+
+        id: Date.now().toString() + Math.random().toString(36).slice(2),
+
+        listeId: listeActiveId,
+
+        code: code,
+
+        designation: designation,
+
+        quantite: Number(quantite),
+
+        date: new Date().toISOString()
+
+    });
+
+    localStorage.setItem(
+        "comptagesInventaire",
+        JSON.stringify(comptagesInventaire)
+    );
+
+    afficherComptages();
+
+    document.getElementById("code").value = "";
+    document.getElementById("designation").value = "";
+    document.getElementById("quantite").value = "";
+    document.getElementById("reference").value = "";
+    document.getElementById("statutArticle").textContent = "";
+    document.getElementById("code").focus();
+}
+
+afficherArticles();
+
+
+function afficherComptages() {
+
+    const zone = document.getElementById("listeComptages");
+
+    zone.innerHTML = "";
+
+    if (!listeActiveId) {
+        zone.textContent = "Sélectionne une liste.";
+        return;
+    }
+
+    const comptages = comptagesInventaire.filter(
+        item => item.listeId === listeActiveId
+    );
+
+    if (comptages.length === 0) {
+        zone.textContent = "Aucun comptage enregistré.";
+        return;
+    }
+
+    const groupes = {};
+
+    comptages.forEach(item => {
+
+        if (!groupes[item.code]) {
+
+            groupes[item.code] = {
+                designation: item.designation,
+                quantite: 0,
+                nombreScans: 0
+            };
+
+        }
+
+        groupes[item.code].quantite += item.quantite;
+        groupes[item.code].nombreScans++;
+
+    });
+
+    Object.entries(groupes).forEach(([code, article]) => {
+
+        const ligne = document.createElement("div");
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#d9eaf7";
+        ligne.style.borderRadius = "8px";
+
+        const nom = document.createElement("strong");
+        nom.textContent = article.designation || "Article sans désignation";
+
+        const details = document.createElement("p");
+
+        details.textContent =
+            "Code : " + code +
+            " | Total : " + article.quantite +
+            " | Scans : " + article.nombreScans;
+
+        ligne.appendChild(nom);
+        ligne.appendChild(details);
+
+        zone.appendChild(ligne);
+
+    });
+}
+
+let scannerCodeBarres = null;
+
+function demarrerScanner() {
+
+    const statut = document.getElementById("statutScanner");
+
+    if (typeof Html5Qrcode === "undefined") {
+        statut.textContent = "Le moteur de lecture n'est pas chargé.";
+        return;
+    }
+
+    scannerCodeBarres = new Html5Qrcode("lecteurCodeBarres");
+
+    scannerCodeBarres.start(
+        { facingMode: "environment" },
+        {
+            fps: 10,
+            qrbox: { width: 250, height: 150 }
+        },
+        function(codeLu) {
+
+            document.getElementById("code").value = codeLu;
+
+            rechercherArticle();
+
+            scannerCodeBarres.stop().then(() => {
+                statut.textContent = "Code-barres détecté : " + codeLu;
+            });
+        },
+        function(erreur) {
+            // Les erreurs de lecture temporaires sont normales.
+        }
+    ).catch(function(erreur) {
+        statut.textContent = "Impossible de démarrer la caméra : " + erreur;
+    });
+}
+
+</script>
+</body>
+</html>
