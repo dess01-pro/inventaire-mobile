@@ -1,9 +1,11 @@
-const CACHE_NAME = "inventaire-mobile-v1";
+const CACHE_NAME = "inventaire-mobile-v2";
 
 const FICHIERS_A_CACHER = [
     "./",
     "./index.html",
-    "./manifest.webmanifest"
+    "./manifest.webmanifest",
+    "./icon-192.png",
+    "./icon-512.png"
 ];
 
 self.addEventListener("install", function(event) {
