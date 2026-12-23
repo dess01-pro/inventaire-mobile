@@ -1,0 +1,12 @@
+{
+  "name": "INVENTAIRE MOBILE",
+  "short_name": "Inventaire",
+  "description": "Application mobile de gestion des inventaires",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1f4e78",
+  "lang": "fr"
+}

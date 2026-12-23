@@ -57,6 +57,8 @@
     </style>
 </head>
 
+<link rel="manifest" href="./manifest.webmanifest">
+
 <body>
 
     <h1>INVENTAIRE</h1>
@@ -673,4 +675,19 @@ function demarrerScanner() {
 
 </script>
 </body>
+
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./service-worker.js")
+            .then(function() {
+                console.log("Application PWA activée !");
+            })
+            .catch(function(erreur) {
+                console.error("Erreur PWA :", erreur);
+            });
+    });
+}
+</script>
+
 </html>
