@@ -274,7 +274,7 @@ async function connecterUtilisateur() {
         sessionStorage.setItem("jetonSession", resultat.jeton);
 
         document.getElementById("ecranConnexion").style.display = "none";
-
+        await chargerCatalogue();
         message.textContent = "";
 
         const notification = document.getElementById("notificationConnexion");
@@ -330,6 +330,29 @@ function ajouterCatalogue() {
     localStorage.setItem("catalogue", JSON.stringify(catalogue));
 
     afficherCatalogue();
+
+async function chargerCatalogue() {
+    try {
+        const resultat = await appelerAPI("obtenirArticles");
+
+        catalogue = resultat.articles.slice(1).map(ligne => ({
+            code: String(ligne[0]),
+            reference: String(ligne[1] || ""),
+            designation: String(ligne[2] || ""),
+            prix: ligne[3] || ""
+        }));
+
+        localStorage.setItem("catalogue", JSON.stringify(catalogue));
+
+        afficherCatalogue();
+
+        console.log("Catalogue chargé depuis Google Sheets :", catalogue.length, "articles");
+
+    } catch (erreur) {
+        console.error("Erreur de chargement du catalogue :", erreur);
+        alert("Impossible de charger le catalogue : " + erreur.message);
+    }
+}
 
     document.getElementById("catCode").value = "";
     document.getElementById("catReference").value = "";
