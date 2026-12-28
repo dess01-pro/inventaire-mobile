@@ -798,6 +798,43 @@ if ("serviceWorker" in navigator) {
             });
     });
 }
+async function restaurerSession() {
+    const jeton = sessionStorage.getItem("jetonSession");
+
+    // Aucun jeton enregistré : on laisse l'écran de connexion affiché.
+    if (!jeton) return;
+
+    const message = document.getElementById("messageConnexion");
+
+    try {
+        message.textContent = "Vérification de la session...";
+
+        const resultat = await appelerAPI("verifierSession");
+
+        if (resultat.valide) {
+            document.getElementById("ecranConnexion").style.display = "none";
+            message.textContent = "";
+            await chargerCatalogue();
+        } else {
+            sessionStorage.removeItem("jetonSession");
+        }
+
+    } catch (erreur) {
+        // Une session refusée ou expirée doit être supprimée.
+        if (
+            erreur.message.includes("Session") ||
+            erreur.message.includes("Utilisateur désactivé")
+        ) {
+            sessionStorage.removeItem("jetonSession");
+            message.textContent = "Ta session a expiré. Reconnecte-toi.";
+        } else {
+            // En cas de problème Internet, on conserve le jeton.
+            message.textContent = "Impossible de vérifier la session. Vérifie ta connexion.";
+        }
+    }
+}
+
+restaurerSession();
 </script>
 
 </html>
