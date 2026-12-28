@@ -91,7 +91,13 @@
         <p id="messageConnexion"></p>
     </div>
 </div>
+const notification = document.getElementById("notificationConnexion");
+notification.textContent = "✓ Connexion réussie !";
+notification.style.display = "block";
 
+setTimeout(() => {
+    notification.style.display = "none";
+}, 2500);
 
     <h1>INVENTAIRE</h1>
 
@@ -271,7 +277,14 @@ async function connecterUtilisateur() {
 
         message.textContent = "";
 
-        alert("Connexion réussie !");
+        const notification = document.getElementById("notificationConnexion");
+    notification.textContent = "✓ Connexion réussie !";
+    notification.style.display = "block";
+
+setTimeout(() => {
+    notification.style.display = "none";
+}, 2500);
+
     } catch (erreur) {
         message.textContent = erreur.message;
         message.style.color = "red";
