@@ -183,9 +183,11 @@
 </div>
 
 <script src="https://unpkg.com/html5-qrcode"></script>
+<script src="./configuration.js"></script>
 
 <script>
-
+console.log("Configuration chargée :", typeof CONFIG);
+console.log("Adresse du serveur présente :", typeof CONFIG !== "undefined" && !!CONFIG.GOOGLE_SCRIPT_URL);
 
 let articles = JSON.parse(localStorage.getItem("inventaire") || "[]");
 
