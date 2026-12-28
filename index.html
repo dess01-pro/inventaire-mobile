@@ -133,9 +133,15 @@
     autocomplete="off"
     oninput="rechercherArticle()"
     onkeydown="gererToucheScan(event)"
-    <button type="button" onclick="demarrerScanner()">
+>
+
+<button type="button" onclick="demarrerScanner()">
     📷 Scanner avec la caméra
 </button>
+
+<div id="lecteurCodeBarres" style="width: 100%; max-width: 400px;"></div>
+<p id="statutScanner"></p>
+<p id="statutArticle"></p>
 
 <div id="lecteurCodeBarres" style="width: 100%; max-width: 400px;"></div>
 
