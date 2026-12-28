@@ -55,9 +55,8 @@
             font-size: 18px;
         }
     </style>
+    <link rel="manifest" href="./manifest.webmanifest">
 </head>
-
-<link rel="manifest" href="./manifest.webmanifest">
 
 <body>
 
@@ -91,15 +90,10 @@
         <p id="messageConnexion"></p>
     </div>
 </div>
-const notification = document.getElementById("notificationConnexion");
-notification.textContent = "✓ Connexion réussie !";
-notification.style.display = "block";
 
-setTimeout(() => {
-    notification.style.display = "none";
-}, 2500);
+<div id="notificationConnexion" style="display:none; position:fixed; top:20px; left:10%; width:80%; background:#d9ead3; color:#274e13; padding:15px; text-align:center; border-radius:8px; z-index:10000;"></div>
 
-    <h1>INVENTAIRE</h1>
+<h1>INVENTAIRE</h1>
 
 <h2>GESTION DES LISTES</h2>
 
@@ -179,13 +173,6 @@ setTimeout(() => {
 
 <div id="lecteurCodeBarres" style="width: 100%; max-width: 400px;"></div>
 <p id="statutScanner"></p>
-<p id="statutArticle"></p>
-
-<div id="lecteurCodeBarres" style="width: 100%; max-width: 400px;"></div>
-
-<p id="statutScanner"></p>
->
-
 <p id="statutArticle"></p>
 
 <label>Référence</label>
@@ -300,11 +287,8 @@ let catalogue = JSON.parse(
     localStorage.getItem("catalogue") || "[]"
 );
 
-// AJOUTER UN ARTICLE AU CATALOGUE
-
-
-function ajouterCatalogue() {
-
+// AJOUTER UN ARTICLE AU CATALOGUE DANS GOOGLE SHEETS
+async function ajouterCatalogue() {
     const code = document.getElementById("catCode").value.trim();
     const reference = document.getElementById("catReference").value.trim();
     const designation = document.getElementById("catDesignation").value.trim();
@@ -314,23 +298,32 @@ function ajouterCatalogue() {
         return;
     }
 
-    const existe = catalogue.some(article => article.code === code);
-
-    if (existe) {
+    if (catalogue.some(article => String(article.code) === code)) {
         alert("Cet article existe déjà dans le catalogue.");
         return;
     }
 
-    catalogue.push({
-        code: code,
-        reference: reference,
-        designation: designation
-    });
+    try {
+        await appelerAPI("ajouterArticle", {
+            codeBarres: code,
+            reference: reference,
+            designation: designation,
+            prix: 0
+        });
 
-    localStorage.setItem("catalogue", JSON.stringify(catalogue));
+        await chargerCatalogue();
 
-    afficherCatalogue();
+        document.getElementById("catCode").value = "";
+        document.getElementById("catReference").value = "";
+        document.getElementById("catDesignation").value = "";
 
+        alert("Article ajouté dans Google Sheets !");
+    } catch (erreur) {
+        alert("Erreur lors de l'ajout : " + erreur.message);
+    }
+}
+
+// CHARGER LE CATALOGUE DEPUIS GOOGLE SHEETS
 async function chargerCatalogue() {
     try {
         const resultat = await appelerAPI("obtenirArticles");
@@ -343,22 +336,12 @@ async function chargerCatalogue() {
         }));
 
         localStorage.setItem("catalogue", JSON.stringify(catalogue));
-
         afficherCatalogue();
-
         console.log("Catalogue chargé depuis Google Sheets :", catalogue.length, "articles");
-
     } catch (erreur) {
         console.error("Erreur de chargement du catalogue :", erreur);
         alert("Impossible de charger le catalogue : " + erreur.message);
     }
-}
-
-    document.getElementById("catCode").value = "";
-    document.getElementById("catReference").value = "";
-    document.getElementById("catDesignation").value = "";
-
-    alert("Article ajouté au catalogue !");
 }
 
 function afficherCatalogue() {
