@@ -262,6 +262,7 @@ async function connecterUtilisateur() {
 
         document.getElementById("ecranConnexion").style.display = "none";
         await chargerCatalogue();
+        await chargerInventaires();
         message.textContent = "";
 
         const notification = document.getElementById("notificationConnexion");
@@ -465,17 +466,36 @@ function afficherArticles() {
     });
 }
 
-let listesInventaire = JSON.parse(
-    localStorage.getItem("listesInventaire") || "[]"
-);
-let listeActiveId = localStorage.getItem("listeActiveId") || "";
+let listesInventaire = [];
+let listeActiveId = "";
 
 let comptagesInventaire = JSON.parse(
     localStorage.getItem("comptagesInventaire") || "[]"
 );
 
-function creerListe() {
+async function chargerInventaires() {
+    try {
+        const resultat = await appelerAPI("obtenirInventaires");
 
+        // La première ligne reçue contient les en-têtes du tableau.
+        listesInventaire = resultat.inventaires.slice(1).map(ligne => ({
+            id: String(ligne[0]),
+            nom: ligne[1],
+            dateCreation: ligne[2],
+            utilisateur: ligne[3],
+            statut: ligne[4]
+        }));
+
+        afficherListes();
+        actualiserSelection();
+
+    } catch (erreur) {
+        console.error("Erreur de chargement des inventaires :", erreur);
+        alert("Impossible de charger les inventaires depuis le serveur.");
+    }
+}
+
+async function creerListe() {
     const nom = document.getElementById("nomListe").value.trim();
 
     if (nom === "") {
@@ -492,28 +512,27 @@ function creerListe() {
         return;
     }
 
-    listesInventaire.push({
-        id: Date.now().toString(),
-        nom: nom,
-        dateCreation: new Date().toISOString(),
-        statut: "En cours"
-    });
+    try {
+        const resultat = await appelerAPI("creerInventaire", {
+            nomInventaire: nom
+        });
 
-    localStorage.setItem(
-        "listesInventaire",
-        JSON.stringify(listesInventaire)
-    );
+        await chargerInventaires();
 
-    afficherListes();
-    actualiserSelection();
+        listeActiveId = String(resultat.id);
+        actualiserSelection();
 
-    document.getElementById("nomListe").value = "";
+        document.getElementById("nomListe").value = "";
 
-    alert("Nouvelle liste créée !");
+        alert("Nouvelle liste créée !");
+
+    } catch (erreur) {
+        console.error("Erreur de création :", erreur);
+        alert("Impossible de créer l'inventaire : " + erreur.message);
+    }
 }
 
 function actualiserSelection() {
-
     const select = document.getElementById("listeActive");
 
     select.innerHTML = "";
@@ -524,12 +543,9 @@ function actualiserSelection() {
     select.appendChild(choix);
 
     listesInventaire.forEach(liste => {
-
         const option = document.createElement("option");
-
         option.value = liste.id;
         option.textContent = liste.nom;
-
         select.appendChild(option);
     });
 
@@ -537,27 +553,17 @@ function actualiserSelection() {
 
     if (select.value !== listeActiveId) {
         listeActiveId = "";
-        localStorage.removeItem("listeActiveId");
     }
 
     afficherSelection();
 }
 
 function selectionnerListe() {
-
     listeActiveId = document.getElementById("listeActive").value;
-
-    if (listeActiveId) {
-        localStorage.setItem("listeActiveId", listeActiveId);
-    } else {
-        localStorage.removeItem("listeActiveId");
-    }
-
     afficherSelection();
 }
 
 function afficherSelection() {
-
     const message = document.getElementById("messageListe");
 
     const liste = listesInventaire.find(
@@ -566,6 +572,7 @@ function afficherSelection() {
 
     if (!liste) {
         message.textContent = "Aucune liste sélectionnée.";
+        afficherComptages();
         return;
     }
 
@@ -573,10 +580,7 @@ function afficherSelection() {
     afficherComptages();
 }
 
-actualiserSelection();
-
 function afficherListes() {
-
     const zone = document.getElementById("listeInventaires");
 
     zone.innerHTML = "";
@@ -587,7 +591,6 @@ function afficherListes() {
     }
 
     listesInventaire.forEach(liste => {
-
         const ligne = document.createElement("div");
 
         ligne.style.padding = "12px";
@@ -609,9 +612,6 @@ function afficherListes() {
         zone.appendChild(ligne);
     });
 }
-
-afficherListes();
-
 
 function validerArticle() {
 
@@ -815,6 +815,7 @@ async function restaurerSession() {
             document.getElementById("ecranConnexion").style.display = "none";
             message.textContent = "";
             await chargerCatalogue();
+            await chargerInventaires();
         } else {
             sessionStorage.removeItem("jetonSession");
         }
