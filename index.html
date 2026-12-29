@@ -469,9 +469,7 @@ function afficherArticles() {
 let listesInventaire = [];
 let listeActiveId = "";
 
-let comptagesInventaire = JSON.parse(
-    localStorage.getItem("comptagesInventaire") || "[]"
-);
+let comptagesInventaire = [];
 
 async function chargerInventaires() {
     try {
@@ -558,9 +556,40 @@ function actualiserSelection() {
     afficherSelection();
 }
 
-function selectionnerListe() {
+async function selectionnerListe() {
     listeActiveId = document.getElementById("listeActive").value;
+    await chargerComptages();
     afficherSelection();
+}
+
+async function chargerComptages() {
+    if (!listeActiveId) {
+        comptagesInventaire = [];
+        afficherComptages();
+        return;
+    }
+
+    try {
+        const resultat = await appelerAPI("obtenirComptages", {
+            idInventaire: listeActiveId
+        });
+
+        comptagesInventaire = resultat.comptages.map(ligne => ({
+            id: String(ligne[0]),
+            listeId: String(ligne[1]),
+            code: String(ligne[2]),
+            designation: String(ligne[3]),
+            quantite: Number(ligne[4]),
+            utilisateur: String(ligne[5]),
+            date: ligne[6]
+        }));
+
+        afficherComptages();
+
+    } catch (erreur) {
+        console.error("Erreur de chargement des comptages :", erreur);
+        alert("Impossible de charger les comptages : " + erreur.message);
+    }
 }
 
 function afficherSelection() {
@@ -613,11 +642,10 @@ function afficherListes() {
     });
 }
 
-function validerArticle() {
+async function validerArticle() {
 
     const code = document.getElementById("code").value.trim();
     const designation = document.getElementById("designation").value.trim();
-    const reference = document.getElementById("reference").value.trim();
     const quantite = document.getElementById("quantite").value;
 
     if (!listeActiveId) {
@@ -627,57 +655,37 @@ function validerArticle() {
 
     if (
         code === "" ||
+        designation === "" ||
         quantite === "" ||
         !Number.isSafeInteger(Number(quantite)) ||
-        Number(quantite) < 0
+        Number(quantite) <= 0
     ) {
-        alert("Merci de renseigner un code et une quantité valide.");
+        alert("Merci de renseigner un code, une désignation et une quantité valide.");
         return;
     }
 
-    const liste = listesInventaire.find(
-        item => item.id === listeActiveId
-    );
+    try {
+        await appelerAPI("ajouterComptage", {
+            idInventaire: listeActiveId,
+            codeBarres: code,
+            designation: designation,
+            quantite: Number(quantite)
+        });
 
-    if (!liste) {
-        alert("Liste introuvable.");
-        return;
+        await chargerComptages();
+
+        document.getElementById("code").value = "";
+        document.getElementById("designation").value = "";
+        document.getElementById("quantite").value = "";
+        document.getElementById("reference").value = "";
+        document.getElementById("statutArticle").textContent = "";
+        document.getElementById("code").focus();
+
+    } catch (erreur) {
+        console.error("Erreur d'enregistrement :", erreur);
+        alert("Impossible d'enregistrer le comptage : " + erreur.message);
     }
-
-    comptagesInventaire.push({
-
-        reference: reference,
-
-        id: Date.now().toString() + Math.random().toString(36).slice(2),
-
-        listeId: listeActiveId,
-
-        code: code,
-
-        designation: designation,
-
-        quantite: Number(quantite),
-
-        date: new Date().toISOString()
-
-    });
-
-    localStorage.setItem(
-        "comptagesInventaire",
-        JSON.stringify(comptagesInventaire)
-    );
-
-    afficherComptages();
-
-    document.getElementById("code").value = "";
-    document.getElementById("designation").value = "";
-    document.getElementById("quantite").value = "";
-    document.getElementById("reference").value = "";
-    document.getElementById("statutArticle").textContent = "";
-    document.getElementById("code").focus();
 }
-
-afficherArticles();
 
 
 function afficherComptages() {
