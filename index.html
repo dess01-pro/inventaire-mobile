@@ -578,10 +578,11 @@ async function chargerComptages() {
             id: String(ligne[0]),
             listeId: String(ligne[1]),
             code: String(ligne[2]),
-            designation: String(ligne[3]),
-            quantite: Number(ligne[4]),
-            utilisateur: String(ligne[5]),
-            date: ligne[6]
+            reference: String(ligne[3]),
+            designation: String(ligne[4]),
+            quantite: Number(ligne[5]),
+            utilisateur: String(ligne[6]),
+            date: ligne[7]
         }));
 
         afficherComptages();
@@ -643,8 +644,8 @@ function afficherListes() {
 }
 
 async function validerArticle() {
-
     const code = document.getElementById("code").value.trim();
+    const reference = document.getElementById("reference").value.trim();
     const designation = document.getElementById("designation").value.trim();
     const quantite = document.getElementById("quantite").value;
 
@@ -668,6 +669,7 @@ async function validerArticle() {
         await appelerAPI("ajouterComptage", {
             idInventaire: listeActiveId,
             codeBarres: code,
+            reference: reference,
             designation: designation,
             quantite: Number(quantite)
         });
@@ -689,9 +691,7 @@ async function validerArticle() {
 
 
 function afficherComptages() {
-
     const zone = document.getElementById("listeComptages");
-
     zone.innerHTML = "";
 
     if (!listeActiveId) {
@@ -699,38 +699,30 @@ function afficherComptages() {
         return;
     }
 
-    const comptages = comptagesInventaire.filter(
-        item => item.listeId === listeActiveId
-    );
+    const groupes = {};
 
-    if (comptages.length === 0) {
+    comptagesInventaire
+        .filter(item => item.listeId === listeActiveId)
+        .forEach(item => {
+            if (!groupes[item.code]) {
+                groupes[item.code] = {
+                    code: item.code,
+                    reference: item.reference,
+                    designation: item.designation,
+                    quantite: 0
+                };
+            }
+
+            groupes[item.code].quantite += item.quantite;
+        });
+
+    if (Object.keys(groupes).length === 0) {
         zone.textContent = "Aucun comptage enregistré.";
         return;
     }
 
-    const groupes = {};
-
-    comptages.forEach(item => {
-
-        if (!groupes[item.code]) {
-
-            groupes[item.code] = {
-                designation: item.designation,
-                quantite: 0,
-                nombreScans: 0
-            };
-
-        }
-
-        groupes[item.code].quantite += item.quantite;
-        groupes[item.code].nombreScans++;
-
-    });
-
-    Object.entries(groupes).forEach(([code, article]) => {
-
+    Object.values(groupes).forEach(article => {
         const ligne = document.createElement("div");
-
         ligne.style.padding = "12px";
         ligne.style.marginTop = "10px";
         ligne.style.background = "#d9eaf7";
@@ -740,17 +732,75 @@ function afficherComptages() {
         nom.textContent = article.designation || "Article sans désignation";
 
         const details = document.createElement("p");
-
         details.textContent =
-            "Code : " + code +
-            " | Total : " + article.quantite +
-            " | Scans : " + article.nombreScans;
+            "Code : " + article.code +
+            " | Réf. : " + (article.reference || "Non renseignée") +
+            " | Total : " + article.quantite;
+
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.textContent = "Voir le détail des comptages ▾";
+        bouton.style.marginTop = "5px";
+
+        const detailZone = document.createElement("div");
+        detailZone.style.display = "none";
+        detailZone.style.padding = "10px";
+        detailZone.style.background = "#ffffff";
+        detailZone.style.borderRadius = "6px";
+        detailZone.style.marginTop = "8px";
+
+        bouton.addEventListener("click", async function() {
+            if (detailZone.style.display === "none") {
+                detailZone.style.display = "block";
+                bouton.textContent = "Masquer le détail ▴";
+
+                if (!detailZone.dataset.charge) {
+                    detailZone.textContent = "Chargement...";
+
+                    try {
+                        const resultat = await appelerAPI(
+                            "obtenirHistoriqueComptages",
+                            {
+                                idInventaire: listeActiveId,
+                                codeBarres: article.code
+                            }
+                        );
+
+                        detailZone.innerHTML = "";
+
+                        resultat.comptages.forEach(comptage => {
+                            const p = document.createElement("p");
+                            p.textContent =
+                                "Quantité : " + comptage[5] +
+                                " | Utilisateur : " + comptage[6] +
+                                " | Date : " +
+                                new Date(comptage[7]).toLocaleString("fr-FR");
+
+                            detailZone.appendChild(p);
+                        });
+
+                        if (resultat.comptages.length === 0) {
+                            detailZone.textContent = "Aucun détail disponible.";
+                        }
+
+                        detailZone.dataset.charge = "oui";
+
+                    } catch (erreur) {
+                        detailZone.textContent =
+                            "Erreur de chargement : " + erreur.message;
+                    }
+                }
+            } else {
+                detailZone.style.display = "none";
+                bouton.textContent = "Voir le détail des comptages ▾";
+            }
+        });
 
         ligne.appendChild(nom);
         ligne.appendChild(details);
-
+        ligne.appendChild(bouton);
+        ligne.appendChild(detailZone);
         zone.appendChild(ligne);
-
     });
 }
 
