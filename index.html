@@ -54,6 +54,26 @@
             border-radius: 8px;
             font-size: 18px;
         }
+
+        * { box-sizing: border-box; }
+        body { max-width: 900px; margin: 0 auto; padding: 16px; }
+        h1 { margin: 12px 0 18px; }
+        h2 { color: #17365D; margin-top: 26px; }
+        .conteneur { width: 100%; }
+        button { cursor: pointer; min-height: 46px; }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+        input, select { max-width: 100%; }
+        .barre-session { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#fff; border-radius:10px; padding:10px 14px; margin:0 auto 18px; max-width:900px; }
+        .barre-session button, .action-secondaire { width:auto; padding:10px 14px; margin:0; font-size:14px; }
+        .carte { padding:12px; margin:10px 0; background:#eaf1f8; border-radius:9px; border:1px solid #d6e0ea; }
+        .actions-carte { display:flex; gap:8px; flex-wrap:wrap; }
+        .actions-carte button { flex:1 1 130px; width:auto; margin-top:8px; padding:10px; font-size:14px; }
+        .bouton-danger { background:#a52828; }
+        .bouton-secondaire { background:#52677f; }
+        .etat-ferme { color:#a52828; font-weight:bold; }
+        .etat-ouvert { color:#24723a; font-weight:bold; }
+        @media (max-width: 600px) { body { padding:10px; } .conteneur { padding:15px; } h1 { font-size:25px; } h2 { font-size:20px; } input, select { font-size:16px; } .actions-carte button { flex-basis:100%; } }
+
     </style>
     <link rel="manifest" href="./manifest.webmanifest">
 </head>
@@ -94,6 +114,10 @@
 <div id="notificationConnexion" style="display:none; position:fixed; top:20px; left:10%; width:80%; background:#d9ead3; color:#274e13; padding:15px; text-align:center; border-radius:8px; z-index:10000;"></div>
 
 <h1>INVENTAIRE</h1>
+<div id="barreSession" class="barre-session" style="display:none;">
+  <span id="identiteSession"></span>
+  <button type="button" class="action-secondaire bouton-secondaire" onclick="deconnecterUtilisateur()">SE DÉCONNECTER</button>
+</div>
 
 <h2>GESTION DES LISTES</h2>
 
@@ -121,9 +145,8 @@
     <option value="">-- Choisir un inventaire --</option>
 </select>
 
-<p id="messageListe">
-    Aucune liste sélectionnée.
-</p>
+<p id="messageListe">Aucune liste sélectionnée.</p>
+<div id="actionsInventaire"></div>
 
 </div>
 
@@ -132,13 +155,13 @@
 
 <h2>GESTION DU CATALOGUE</h2>
 
-<label>Code-barres</label>
+<label id="labelCatCode">Code-barres</label>
 <input type="text" id="catCode" placeholder="Code-barres">
 
-<label>Référence</label>
+<label id="labelCatReference">Référence</label>
 <input type="text" id="catReference" placeholder="Référence article">
 
-<label>Désignation</label>
+<label id="labelCatDesignation">Désignation</label>
 <input type="text" id="catDesignation" placeholder="Nom de l'article">
 
 <button onclick="ajouterCatalogue()">
@@ -240,6 +263,52 @@ async function appelerAPI(action, donnees = {}) {
 
     return resultat;
 }
+let utilisateurConnecte = null;
+
+function appliquerDroitsInterface() {
+    const barre = document.getElementById("barreSession");
+    const identite = document.getElementById("identiteSession");
+    if (utilisateurConnecte) {
+        barre.style.display = "flex";
+        identite.textContent = utilisateurConnecte.nom + " — " + utilisateurConnecte.role;
+    } else {
+        barre.style.display = "none";
+        identite.textContent = "";
+    }
+    const admin = utilisateurConnecte && utilisateurConnecte.role === "ADMIN";
+    const boutonAjout = document.querySelector('button[onclick="ajouterCatalogue()"]');
+    if (boutonAjout) boutonAjout.style.display = admin ? "" : "none";
+    ["catCode", "catReference", "catDesignation"].forEach(id => {
+        document.getElementById(id).style.display = admin ? "" : "none";
+        const etiquette = document.getElementById("label" + id.charAt(0).toUpperCase() + id.slice(1));
+        if (etiquette) etiquette.style.display = admin ? "" : "none";
+    });
+    afficherCatalogue();
+    afficherSelection();
+    const inventaireActif = listesInventaire.find(item => item.id === listeActiveId);
+    const saisieAutorisee = Boolean(utilisateurConnecte && inventaireActif && inventaireActif.statut === "EN_COURS");
+    document.getElementById("code").disabled = !saisieAutorisee;
+    document.getElementById("quantite").disabled = !saisieAutorisee;
+    document.querySelector('button[onclick="validerArticle()"]').disabled = !saisieAutorisee;
+}
+
+async function deconnecterUtilisateur() {
+    try { await appelerAPI("deconnexion"); }
+    catch (erreur) { console.warn("Déconnexion serveur non confirmée :", erreur.message); }
+    sessionStorage.removeItem("jetonSession");
+    utilisateurConnecte = null;
+    listesInventaire = [];
+    comptagesInventaire = [];
+    catalogue = [];
+    listeActiveId = "";
+    appliquerDroitsInterface();
+    document.getElementById("listeInventaires").textContent = "Aucune liste créée.";
+    document.getElementById("listeCatalogue").textContent = "Aucun article dans le catalogue.";
+    document.getElementById("listeComptages").textContent = "Aucun comptage enregistré.";
+    document.getElementById("ecranConnexion").style.display = "flex";
+    document.getElementById("messageConnexion").textContent = "Déconnexion effectuée.";
+}
+
 async function connecterUtilisateur() {
     const nom = document.getElementById("identifiantConnexion").value.trim();
     const motDePasse = document.getElementById("motDePasseConnexion").value;
@@ -259,6 +328,8 @@ async function connecterUtilisateur() {
         });
 
         sessionStorage.setItem("jetonSession", resultat.jeton);
+        utilisateurConnecte = resultat.utilisateur || null;
+        appliquerDroitsInterface();
 
         document.getElementById("ecranConnexion").style.display = "none";
         await chargerCatalogue();
@@ -346,41 +417,68 @@ async function chargerCatalogue() {
 }
 
 function afficherCatalogue() {
-
     const liste = document.getElementById("listeCatalogue");
-
     liste.innerHTML = "";
-
     if (catalogue.length === 0) {
         liste.textContent = "Aucun article dans le catalogue.";
         return;
     }
-
     catalogue.forEach(article => {
-
         const ligne = document.createElement("div");
-
-        ligne.style.padding = "12px";
-        ligne.style.marginTop = "10px";
-        ligne.style.background = "#d9eaf7";
-        ligne.style.borderRadius = "8px";
-
+        ligne.className = "carte";
         const nom = document.createElement("strong");
         nom.textContent = article.designation;
-
         const details = document.createElement("p");
-        details.textContent =
-            "Code : " + article.code +
-            " | Référence : " + (article.reference || "Non renseignée");
-
-        ligne.appendChild(nom);
-        ligne.appendChild(details);
-
+        details.textContent = "Code : " + article.code + " | Référence : " + (article.reference || "Non renseignée");
+        ligne.append(nom, details);
+        if (utilisateurConnecte && utilisateurConnecte.role === "ADMIN") {
+            const actions = document.createElement("div");
+            actions.className = "actions-carte";
+            const modifier = document.createElement("button");
+            modifier.type = "button";
+            modifier.textContent = "Modifier";
+            modifier.onclick = () => modifierArticleCatalogue(article);
+            const supprimer = document.createElement("button");
+            supprimer.type = "button";
+            supprimer.textContent = "Supprimer";
+            supprimer.className = "bouton-danger";
+            supprimer.onclick = () => supprimerArticleCatalogue(article);
+            actions.append(modifier, supprimer);
+            ligne.appendChild(actions);
+        }
         liste.appendChild(ligne);
     });
 }
 
+async function modifierArticleCatalogue(article) {
+    const reference = prompt("Nouvelle référence :", article.reference || "");
+    if (reference === null) return;
+    const designation = prompt("Nouvelle désignation :", article.designation || "");
+    if (designation === null || !designation.trim()) return;
+    const prixSaisi = prompt("Nouveau prix (0 si non utilisé) :", String(article.prix || 0));
+    if (prixSaisi === null) return;
+    const prix = Number(prixSaisi);
+    if (!Number.isFinite(prix) || prix < 0) { alert("Prix invalide."); return; }
+    try {
+        await appelerAPI("modifierArticle", { codeBarres: article.code, reference: reference.trim(), designation: designation.trim(), prix });
+        await chargerCatalogue();
+        alert("Article modifié.");
+    } catch (erreur) { alert("Modification impossible : " + erreur.message); }
+}
+
+async function supprimerArticleCatalogue(article) {
+    if (!confirm("Supprimer l'article « " + article.designation + " » du catalogue ?")) return;
+    try {
+        await appelerAPI("supprimerArticle", { codeBarres: article.code });
+        await chargerCatalogue();
+        alert("Article supprimé.");
+    } catch (erreur) { alert("Suppression impossible : " + erreur.message); }
+}
+
 afficherCatalogue();
+document.getElementById("code").disabled = true;
+document.getElementById("quantite").disabled = true;
+document.querySelector('button[onclick="validerArticle()"]').disabled = true;
 
 
 function rechercherArticle() {
@@ -595,19 +693,40 @@ async function chargerComptages() {
 
 function afficherSelection() {
     const message = document.getElementById("messageListe");
-
-    const liste = listesInventaire.find(
-        item => item.id === listeActiveId
-    );
-
+    const actions = document.getElementById("actionsInventaire");
+    actions.innerHTML = "";
+    const liste = listesInventaire.find(item => item.id === listeActiveId);
     if (!liste) {
         message.textContent = "Aucune liste sélectionnée.";
+        ["code", "quantite"].forEach(id => document.getElementById(id).disabled = true);
+        document.querySelector('button[onclick="validerArticle()"]').disabled = true;
         afficherComptages();
         return;
     }
-
-    message.textContent = "Inventaire actif : " + liste.nom;
+    const cloture = liste.statut !== "EN_COURS";
+    message.textContent = "Inventaire actif : " + liste.nom + " — " + (cloture ? "CLÔTURÉ" : "EN COURS");
+    message.className = cloture ? "etat-ferme" : "etat-ouvert";
+    ["code", "quantite"].forEach(id => document.getElementById(id).disabled = cloture);
+    document.querySelector('button[onclick="validerArticle()"]').disabled = cloture;
+    if (!cloture && utilisateurConnecte) {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "action-secondaire bouton-danger";
+        bouton.textContent = "Clôturer cet inventaire";
+        bouton.onclick = () => cloturerInventaireInterface(liste);
+        actions.appendChild(bouton);
+    }
     afficherComptages();
+}
+
+async function cloturerInventaireInterface(liste) {
+    if (!confirm("Clôturer définitivement l'inventaire « " + liste.nom + " » ?")) return;
+    try {
+        await appelerAPI("cloturerInventaire", { idInventaire: liste.id });
+        await chargerInventaires();
+        await chargerComptages();
+        alert("Inventaire clôturé.");
+    } catch (erreur) { alert("Clôture impossible : " + erreur.message); }
 }
 
 function afficherListes() {
@@ -693,115 +812,96 @@ async function validerArticle() {
 function afficherComptages() {
     const zone = document.getElementById("listeComptages");
     zone.innerHTML = "";
+    if (!listeActiveId) { zone.textContent = "Sélectionne une liste."; return; }
+    if (comptagesInventaire.length === 0) { zone.textContent = "Aucun comptage enregistré."; return; }
 
-    if (!listeActiveId) {
-        zone.textContent = "Sélectionne une liste.";
-        return;
-    }
-
-    const groupes = {};
-
-    comptagesInventaire
-        .filter(item => item.listeId === listeActiveId)
-        .forEach(item => {
-            if (!groupes[item.code]) {
-                groupes[item.code] = {
-                    code: item.code,
-                    reference: item.reference,
-                    designation: item.designation,
-                    quantite: 0
-                };
-            }
-
-            groupes[item.code].quantite += item.quantite;
-        });
-
-    if (Object.keys(groupes).length === 0) {
-        zone.textContent = "Aucun comptage enregistré.";
-        return;
-    }
-
-    Object.values(groupes).forEach(article => {
+    const inventaire = listesInventaire.find(item => item.id === listeActiveId);
+    comptagesInventaire.forEach(article => {
         const ligne = document.createElement("div");
-        ligne.style.padding = "12px";
-        ligne.style.marginTop = "10px";
-        ligne.style.background = "#d9eaf7";
-        ligne.style.borderRadius = "8px";
-
+        ligne.className = "carte";
         const nom = document.createElement("strong");
         nom.textContent = article.designation || "Article sans désignation";
-
         const details = document.createElement("p");
-        details.textContent =
-            "Code : " + article.code +
-            " | Réf. : " + (article.reference || "Non renseignée") +
-            " | Total : " + article.quantite;
+        details.textContent = "Code : " + article.code + " | Réf. : " +
+            (article.reference || "Non renseignée") + " | Quantité totale : " + article.quantite;
 
-        const bouton = document.createElement("button");
-        bouton.type = "button";
-        bouton.textContent = "Voir le détail des comptages ▾";
-        bouton.style.marginTop = "5px";
-
+        const boutonDetail = document.createElement("button");
+        boutonDetail.type = "button";
+        boutonDetail.className = "action-secondaire bouton-secondaire";
+        boutonDetail.textContent = "Voir le détail des comptages ▾";
         const detailZone = document.createElement("div");
         detailZone.style.display = "none";
         detailZone.style.padding = "10px";
-        detailZone.style.background = "#ffffff";
+        detailZone.style.background = "#fff";
         detailZone.style.borderRadius = "6px";
         detailZone.style.marginTop = "8px";
 
-        bouton.addEventListener("click", async function() {
-            if (detailZone.style.display === "none") {
-                detailZone.style.display = "block";
-                bouton.textContent = "Masquer le détail ▴";
-
-                if (!detailZone.dataset.charge) {
-                    detailZone.textContent = "Chargement...";
-
-                    try {
-                        const resultat = await appelerAPI(
-                            "obtenirHistoriqueComptages",
-                            {
-                                idInventaire: listeActiveId,
-                                codeBarres: article.code
-                            }
-                        );
-
-                        detailZone.innerHTML = "";
-
-                        resultat.comptages.forEach(comptage => {
-                            const p = document.createElement("p");
-                            p.textContent =
-                                "Quantité : " + comptage[5] +
-                                " | Utilisateur : " + comptage[6] +
-                                " | Date : " +
-                                new Date(comptage[7]).toLocaleString("fr-FR");
-
-                            detailZone.appendChild(p);
-                        });
-
-                        if (resultat.comptages.length === 0) {
-                            detailZone.textContent = "Aucun détail disponible.";
-                        }
-
-                        detailZone.dataset.charge = "oui";
-
-                    } catch (erreur) {
-                        detailZone.textContent =
-                            "Erreur de chargement : " + erreur.message;
-                    }
-                }
-            } else {
+        boutonDetail.onclick = async () => {
+            if (detailZone.style.display !== "none") {
                 detailZone.style.display = "none";
-                bouton.textContent = "Voir le détail des comptages ▾";
+                boutonDetail.textContent = "Voir le détail des comptages ▾";
+                return;
             }
-        });
+            detailZone.style.display = "block";
+            boutonDetail.textContent = "Masquer le détail ▴";
+            if (detailZone.dataset.charge) return;
+            detailZone.textContent = "Chargement...";
+            try {
+                const resultat = await appelerAPI("obtenirHistoriqueComptages", {
+                    idInventaire: listeActiveId, codeBarres: article.code
+                });
+                detailZone.innerHTML = "";
+                resultat.comptages.forEach(comptage => {
+                    const p = document.createElement("p");
+                    p.textContent = "Quantité : " + comptage[5] +
+                        " | Utilisateur : " + comptage[6] +
+                        " | Date : " + (comptage[7] ? new Date(comptage[7]).toLocaleString("fr-FR") : "");
+                    detailZone.appendChild(p);
+                });
+                if (!resultat.comptages.length) detailZone.textContent = "Aucun détail disponible.";
+                detailZone.dataset.charge = "oui";
+            } catch (erreur) { detailZone.textContent = "Erreur de chargement : " + erreur.message; }
+        };
+        ligne.append(nom, details, boutonDetail, detailZone);
 
-        ligne.appendChild(nom);
-        ligne.appendChild(details);
-        ligne.appendChild(bouton);
-        ligne.appendChild(detailZone);
+        if (utilisateurConnecte && utilisateurConnecte.role === "ADMIN" && inventaire && inventaire.statut === "EN_COURS") {
+            const actions = document.createElement("div");
+            actions.className = "actions-carte";
+            const modifier = document.createElement("button");
+            modifier.type = "button";
+            modifier.textContent = "Modifier la quantité";
+            modifier.onclick = () => modifierComptageInterface(article);
+            const supprimer = document.createElement("button");
+            supprimer.type = "button";
+            supprimer.textContent = "Supprimer le comptage";
+            supprimer.className = "bouton-danger";
+            supprimer.onclick = () => supprimerComptageInterface(article);
+            actions.append(modifier, supprimer);
+            ligne.appendChild(actions);
+        }
         zone.appendChild(ligne);
     });
+}
+
+async function modifierComptageInterface(article) {
+    const saisie = prompt("Nouvelle quantité totale pour « " + article.designation + " » :", String(article.quantite));
+    if (saisie === null) return;
+    const quantite = Number(saisie);
+    if (!Number.isSafeInteger(quantite) || quantite <= 0) { alert("La quantité doit être un entier supérieur à zéro."); return; }
+    try {
+        await appelerAPI("modifierComptage", { idComptage: article.id, nouvelleQuantite: quantite });
+        await chargerComptages();
+        alert("Quantité modifiée.");
+    } catch (erreur) { alert("Modification impossible : " + erreur.message); }
+}
+
+async function supprimerComptageInterface(article) {
+    if (!confirm("Supprimer « " + article.designation + " » et tous ses scans associés ?")) return;
+    try {
+        await appelerAPI("supprimerComptage", { idComptage: article.id });
+        await chargerComptages();
+        alert("Comptage et scans associés supprimés.");
+    } catch (erreur) { alert("Suppression impossible : " + erreur.message); }
 }
 
 let scannerCodeBarres = null;
@@ -870,6 +970,8 @@ async function restaurerSession() {
         const resultat = await appelerAPI("verifierSession");
 
         if (resultat.valide) {
+            utilisateurConnecte = resultat.utilisateur || null;
+            appliquerDroitsInterface();
             document.getElementById("ecranConnexion").style.display = "none";
             message.textContent = "";
             await chargerCatalogue();
