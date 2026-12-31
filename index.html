@@ -1,0 +1,940 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#17365D">
+    <title>Inventaire Mobile</title>
+
+    <style>
+      :root{--navy:#17365d;--navy2:#102844;--ink:#17283d;--muted:#66768a;--bg:#f3f6fa;--line:#dce4ee;--white:#fff;--green:#18794e;--red:#b42318;--shadow:0 8px 26px rgba(20,45,75,.07)}
+      *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;max-width:none;padding:0 0 84px}
+      h1,h2,h3{color:var(--navy);margin:0} h1{font-size:23px;letter-spacing:.02em} h2{font-size:19px;margin:0 0 16px} h3{font-size:15px;margin:20px 0 10px} p{line-height:1.45} label{display:block;font-weight:650;font-size:13px;color:#42546a;margin:15px 0 6px}
+      input,select{width:100%;max-width:100%;min-height:46px;padding:12px 13px;border:1px solid #cbd6e2;border-radius:11px;background:#fff;color:var(--ink);font:inherit;font-size:16px;outline:none} input:focus,select:focus{border-color:#4778ae;box-shadow:0 0 0 3px rgba(71,120,174,.13)} input[readonly]{background:#f6f8fb}
+      button{border:0;border-radius:11px;background:var(--navy);color:#fff;font:650 14px inherit;min-height:44px;padding:11px 15px;cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}.action-secondaire,.bouton-secondaire{background:#e8eef5;color:var(--navy)}.bouton-danger{background:#fff0ee;color:#a52828}.carte,.conteneur{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin:12px 0}.conteneur{max-width:560px;margin:0 auto}.carte p{margin:7px 0;color:var(--muted);font-size:13px}.actions-carte{display:flex;gap:8px;flex-wrap:wrap}.actions-carte button{flex:1 1 120px}.etat-ferme{color:var(--red);font-weight:700}.etat-ouvert{color:var(--green);font-weight:700}
+      .appbar{position:sticky;top:0;z-index:100;background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px #0e274433}.appbar h1{color:#fff;flex:1}.iconbtn{width:44px;min-width:44px;padding:0;font-size:21px;background:#ffffff1a}.appmain{max-width:1050px;margin:0 auto;padding:16px}.section{scroll-margin-top:78px;margin:0 0 18px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.sectionhead h2{margin:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{min-height:38px;padding:8px 12px}.barre-session{display:none!important}.statusbar{font-size:12px;color:var(--muted);padding:8px 10px;border-radius:9px;background:#f4f7fb;margin:10px 0}.statusbar.online{color:var(--green);background:#eaf7f0}.statusbar.offline{color:#9a5200;background:#fff4df}
+      #menuLateral{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);background:#fff;z-index:300;box-shadow:12px 0 35px #0b1f3633;transform:translateX(-110%);transition:transform .22s;padding:22px 18px;overflow:auto}#menuLateral.ouvert{transform:translateX(0)}#voileMenu{display:none;position:fixed;inset:0;background:#0b1f3666;z-index:299}#voileMenu.ouvert{display:block}.menuitem{display:block;width:100%;text-align:left;background:#f2f5f9;color:var(--navy);margin:8px 0}.menuidentity{padding:12px;background:#f2f5f9;border-radius:12px;margin:16px 0;color:var(--muted);font-size:13px}
+      .bottomnav{position:fixed;z-index:120;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px max(6px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #17365d0d}.bottomnav button{background:transparent;color:var(--navy);font-size:11px;min-height:48px;padding:5px 8px;flex:1}.bottomnav span{display:block;font-size:19px;margin-bottom:2px}
+      .searchbar{margin:8px 0 12px}.menu-dots{float:right;width:38px;min-height:36px;padding:0;background:#edf2f7;color:var(--navy);font-size:20px}.actions-carte[hidden]{display:none}.recent{border-left:3px solid #6d8fb5;padding:8px 10px;margin:7px 0;background:#f6f8fb;border-radius:0 8px 8px 0;font-size:13px}
+      #ecranConnexion{background:linear-gradient(145deg,#102844,#244f7b)!important}#ecranConnexion .conteneur{width:min(430px,100%);padding:26px}#ecranConnexion h2{font-size:22px}#notificationConnexion{z-index:500;left:5%!important;width:90%!important}
+      #lecteurCodeBarres{overflow:hidden;border-radius:12px;margin-top:12px}#statutScanner,#statutArticle{font-size:13px;color:var(--muted)}.scan-actions{display:flex;gap:8px}.scan-actions button{flex:1}.hidden-section{display:none!important}.print-only{display:none}
+      @media(min-width:760px){.appmain{padding:24px}.grid-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bottomnav{max-width:760px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0}.carte{padding:18px}}
+      @media print{body{padding:0;background:#fff}.appbar,#menuLateral,#voileMenu,.bottomnav,#ecranConnexion,.toolbar,.menu-dots,button,.searchbar,#actionsInventaire{display:none!important}.appmain{padding:0;max-width:none}.carte{box-shadow:none;break-inside:avoid}.print-only{display:block}}
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+</head>
+
+<body>
+
+<div id="ecranConnexion" style="
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #f1f4f8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+">
+    <div class="conteneur">
+        <h2>Connexion à l'inventaire</h2>
+
+        <label>Identifiant</label>
+        <input type="text" id="identifiantConnexion"
+               autocomplete="username"
+               placeholder="Votre identifiant">
+
+        <label>Mot de passe</label>
+        <input type="password" id="motDePasseConnexion"
+               autocomplete="current-password"
+               placeholder="Votre mot de passe">
+
+        <button type="button" onclick="connecterUtilisateur()">
+            SE CONNECTER
+        </button>
+
+        <p id="messageConnexion"></p>
+    </div>
+</div>
+
+<div id="notificationConnexion" style="display:none; position:fixed; top:20px; left:10%; width:80%; background:#d9ead3; color:#274e13; padding:15px; text-align:center; border-radius:8px; z-index:10000;"></div>
+
+<div class="appbar"><button class="iconbtn" type="button" aria-label="Ouvrir le menu" onclick="ouvrirMenu()">☰</button><h1>INVENTAIRE MOBILE</h1><button class="iconbtn" type="button" aria-label="Plein écran" onclick="basculerPleinEcran()">⛶</button></div>
+<div id="voileMenu" onclick="fermerMenu()"></div><aside id="menuLateral"><h2>Navigation</h2><div id="identiteMenu" class="menuidentity">Session non connectée</div><button class="menuitem" onclick="allerA('accueil')">⌂ Accueil</button><button class="menuitem" onclick="allerA('inventaires')">▤ Inventaires</button><button class="menuitem" onclick="allerA('comptage')">▣ Comptage / scanner</button><button class="menuitem" onclick="allerA('catalogue')">▦ Catalogue</button><button class="menuitem" onclick="allerA('historique')">◷ Historique</button><button id="menuAdmin" class="menuitem" onclick="allerA('inventaires')" style="display:none">⚙ Administration</button><button class="menuitem bouton-danger" onclick="deconnecterUtilisateur()">Se déconnecter</button></aside>
+<div class="statusbar" id="etatReseau">Vérification de la connexion…</div>
+<div class="appmain"><section id="accueil" class="section"><div class="sectionhead"><h2>Tableau de bord</h2></div><div class="carte"><strong>Bienvenue dans votre espace inventaire</strong><p>Choisissez un inventaire pour commencer un comptage ou consultez les dernières opérations.</p><div class="toolbar"><button onclick="allerA('inventaires')">Mes inventaires</button><button class="action-secondaire" onclick="ouvrirChoixInventaire()">Démarrer un scan</button></div></div></section>
+<h1 style="display:none">INVENTAIRE</h1>
+<div id="barreSession" class="barre-session" style="display:none;">
+  <span id="identiteSession"></span>
+  <button type="button" class="action-secondaire bouton-secondaire" onclick="deconnecterUtilisateur()">SE DÉCONNECTER</button>
+</div>
+
+<section id="inventaires" class="section"><div class="sectionhead"><h2>Mes inventaires</h2></div>
+
+<label>Nom de la nouvelle liste</label>
+<input type="text" id="nomListe"
+       placeholder="Ex : Inventaire général 2026">
+
+<button onclick="creerListe()">
+    CREER UNE LISTE
+</button>
+
+<h3>Mes listes d'inventaire</h3>
+
+<div id="listeInventaires">
+    Aucune liste créée.
+</div>
+
+<hr>
+
+<div class="sectionhead"><h2>Inventaire sélectionné</h2></div>
+
+<label>Choisir une liste</label>
+
+<select id="listeActive" onchange="selectionnerListe()">
+    <option value="">-- Choisir un inventaire --</option>
+</select>
+
+<p id="messageListe">Aucune liste sélectionnée.</p>
+<div id="actionsInventaire"></div></section>
+
+</div>
+
+<hr>
+
+
+<section id="catalogue" class="section"><div class="sectionhead"><h2>Catalogue</h2></div><input id="rechercheCatalogue" class="searchbar" placeholder="Rechercher code, référence ou désignation…" oninput="appliquerFiltres()">
+
+<label id="labelCatCode">Code-barres</label>
+<input type="text" id="catCode" placeholder="Code-barres">
+
+<label id="labelCatReference">Référence</label>
+<input type="text" id="catReference" placeholder="Référence article">
+
+<label id="labelCatDesignation">Désignation</label>
+<input type="text" id="catDesignation" placeholder="Nom de l'article">
+
+<button onclick="ajouterCatalogue()">
+    AJOUTER AU CATALOGUE
+</button>
+
+<h3>Articles dans le catalogue</h3>
+
+<div id="listeCatalogue">
+    Aucun article dans le catalogue.
+</div>
+
+</section><section id="comptage" class="section"><div class="conteneur">
+
+     
+<label>Code-barres</label>
+<input
+    type="text"
+    id="code"
+    placeholder="Scanner ou saisir le code"
+    autocomplete="off"
+    oninput="rechercherArticle()"
+    onkeydown="gererToucheScan(event)"
+>
+
+<div class="scan-actions"><button type="button" onclick="demarrerScanner()">📷 Scan continu</button><button type="button" class="action-secondaire" onclick="arreterScanner()">Arrêter</button></div>
+
+<div id="lecteurCodeBarres" style="width: 100%; max-width: 400px;"></div>
+<p id="statutScanner"></p>
+<p id="statutArticle"></p>
+
+<label>Référence</label>
+<input
+    type="text"
+    id="reference"
+    placeholder="Référence automatique"
+    readonly
+>
+
+<label>Désignation</label>
+<input
+    type="text"
+    id="designation"
+    placeholder="Désignation automatique"
+    readonly
+>
+   
+
+        <label>Quantité</label>
+        <input type="number" id="quantite" placeholder="0">
+
+        <button onclick="validerArticle()">VALIDER</button>        
+
+<hr>
+
+<h2>Comptages de la liste active</h2><input id="rechercheComptages" class="searchbar" placeholder="Filtrer les comptages…" oninput="appliquerFiltres()"><div class="toolbar"><button class="action-secondaire" onclick="exporterCSV()">Exporter Excel (CSV)</button><button class="action-secondaire" onclick="exporterPDF()">Exporter PDF</button></div><h3>Derniers comptages</h3><div id="derniersComptages"></div>
+
+<div id="listeComptages">
+    Aucun comptage enregistré.
+</div>
+    
+<hr>
+
+<h2>Articles inventoriés</h2>
+
+<div id="listeArticles">
+    Aucun article enregistré.
+</div></section><section id="historique" class="section"><h2>Historique récent</h2><div id="historiqueRecent"></div></section></div><nav class="bottomnav"><button onclick="allerA('accueil')"><span>⌂</span>Accueil</button><button onclick="allerA('inventaires')"><span>▤</span>Listes</button><button onclick="ouvrirChoixInventaire()"><span>▣</span>Scanner</button><button onclick="allerA('catalogue')"><span>▦</span>Catalogue</button></nav>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="./configuration.js"></script>
+
+<script>
+
+function ouvrirMenu(){document.getElementById("menuLateral").classList.add("ouvert");document.getElementById("voileMenu").classList.add("ouvert");}
+function fermerMenu(){document.getElementById("menuLateral").classList.remove("ouvert");document.getElementById("voileMenu").classList.remove("ouvert");}
+function allerA(id){fermerMenu();const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
+function ouvrirChoixInventaire(){listeActiveId="";const sel=document.getElementById("listeActive");if(sel){sel.value="";afficherSelection();allerA("inventaires");sel.focus();sel.scrollIntoView({behavior:"smooth",block:"center"});}}
+async function basculerPleinEcran(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){alert("Le mode plein écran n'est pas disponible sur cet appareil.");}}
+function mettreAJourEtatReseau(){const el=document.getElementById("etatReseau");if(!el)return;el.textContent=navigator.onLine?"● Connexion réseau disponible":"● Hors connexion — les opérations non confirmées doivent être vérifiées";el.className="statusbar "+(navigator.onLine?"online":"offline");}
+window.addEventListener("online",mettreAJourEtatReseau);window.addEventListener("offline",mettreAJourEtatReseau);mettreAJourEtatReseau();
+function appliquerFiltres(){afficherCatalogue();afficherComptages();}
+function exporterCSV(){if(!comptagesInventaire.length){alert("Aucun comptage à exporter.");return;}const lignes=[["Code-barres","Référence","Désignation","Quantité","Utilisateur","Date"],...comptagesInventaire.map(a=>[a.code,a.reference,a.designation,a.quantite,a.utilisateur,a.date])];const csv="\ufeff"+lignes.map(l=>l.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="comptages-inventaire.csv";a.click();URL.revokeObjectURL(url);}
+function exporterPDF(){if(!comptagesInventaire.length){alert("Aucun comptage à exporter.");return;}window.print();}
+
+console.log("Configuration chargée :", typeof CONFIG);
+console.log("Adresse du serveur présente :", typeof CONFIG !== "undefined" && !!CONFIG.GOOGLE_SCRIPT_URL);
+async function appelerAPI(action, donnees = {}) {
+    const reponse = await fetch(CONFIG.GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+            action: action,
+            jeton: sessionStorage.getItem("jetonSession"),
+            ...donnees
+        })
+    });
+
+    const resultat = await reponse.json();
+
+    if (!reponse.ok || !resultat.succes) {
+        throw new Error(resultat.message || "Erreur de communication avec le serveur.");
+    }
+
+    return resultat;
+}
+let utilisateurConnecte = null;
+
+function appliquerDroitsInterface() {
+    const barre = document.getElementById("barreSession");
+    const identite = document.getElementById("identiteSession");
+    if (utilisateurConnecte) {
+        barre.style.display = "flex";
+        identite.textContent = "Connecté : " + utilisateurConnecte.nom + " — " + utilisateurConnecte.role;
+        document.getElementById("identiteMenu").textContent = identite.textContent;
+        document.getElementById("menuAdmin").style.display = utilisateurConnecte.role === "ADMIN" ? "block" : "none";
+    } else {
+        barre.style.display = "none";
+        identite.textContent = "";
+    }
+    const admin = utilisateurConnecte && utilisateurConnecte.role === "ADMIN";
+    const boutonAjout = document.querySelector('button[onclick="ajouterCatalogue()"]');
+    if (boutonAjout) boutonAjout.style.display = admin ? "" : "none";
+    ["catCode", "catReference", "catDesignation"].forEach(id => {
+        document.getElementById(id).style.display = admin ? "" : "none";
+        const etiquette = document.getElementById("label" + id.charAt(0).toUpperCase() + id.slice(1));
+        if (etiquette) etiquette.style.display = admin ? "" : "none";
+    });
+    afficherCatalogue();
+    afficherSelection();
+    const inventaireActif = listesInventaire.find(item => item.id === listeActiveId);
+    const saisieAutorisee = Boolean(utilisateurConnecte && inventaireActif && inventaireActif.statut === "EN_COURS");
+    document.getElementById("code").disabled = !saisieAutorisee;
+    document.getElementById("quantite").disabled = !saisieAutorisee;
+    document.querySelector('button[onclick="validerArticle()"]').disabled = !saisieAutorisee;
+}
+
+async function deconnecterUtilisateur() {
+    try { await appelerAPI("deconnexion"); }
+    catch (erreur) { console.warn("Déconnexion serveur non confirmée :", erreur.message); }
+    sessionStorage.removeItem("jetonSession");
+    utilisateurConnecte = null;
+    listesInventaire = [];
+    comptagesInventaire = [];
+    catalogue = [];
+    listeActiveId = "";
+    appliquerDroitsInterface();
+    document.getElementById("listeInventaires").textContent = "Aucune liste créée.";
+    document.getElementById("listeCatalogue").textContent = "Aucun article dans le catalogue.";
+    document.getElementById("listeComptages").textContent = "Aucun comptage enregistré.";
+    document.getElementById("ecranConnexion").style.display = "flex";
+    document.getElementById("messageConnexion").textContent = "Déconnexion effectuée.";
+}
+
+async function connecterUtilisateur() {
+    const nom = document.getElementById("identifiantConnexion").value.trim();
+    const motDePasse = document.getElementById("motDePasseConnexion").value;
+    const message = document.getElementById("messageConnexion");
+
+    if (!nom || !motDePasse) {
+        message.textContent = "Merci de renseigner les deux champs.";
+        return;
+    }
+
+    message.textContent = "Connexion en cours...";
+
+    try {
+        const resultat = await appelerAPI("connexion", {
+            nom: nom,
+            motDePasse: motDePasse
+        });
+
+        sessionStorage.setItem("jetonSession", resultat.jeton);
+        utilisateurConnecte = resultat.utilisateur || null;
+        appliquerDroitsInterface();
+
+        document.getElementById("ecranConnexion").style.display = "none";
+        await chargerCatalogue();
+        await chargerInventaires();
+        message.textContent = "";
+
+        const notification = document.getElementById("notificationConnexion");
+    notification.textContent = "✓ Connexion réussie !";
+    notification.style.display = "block";
+
+setTimeout(() => {
+    notification.style.display = "none";
+}, 2500);
+
+    } catch (erreur) {
+        message.textContent = erreur.message;
+        message.style.color = "red";
+    }
+}
+
+let articles = JSON.parse(localStorage.getItem("inventaire") || "[]");
+
+
+// BASE DE DONNEES DU CATALOGUE
+
+let catalogue = JSON.parse(
+    localStorage.getItem("catalogue") || "[]"
+);
+
+// AJOUTER UN ARTICLE AU CATALOGUE DANS GOOGLE SHEETS
+async function ajouterCatalogue() {
+    const code = document.getElementById("catCode").value.trim();
+    const reference = document.getElementById("catReference").value.trim();
+    const designation = document.getElementById("catDesignation").value.trim();
+
+    if (!code || !designation) {
+        alert("Le code-barres et la désignation sont obligatoires.");
+        return;
+    }
+
+    if (catalogue.some(article => String(article.code) === code)) {
+        alert("Cet article existe déjà dans le catalogue.");
+        return;
+    }
+
+    try {
+        await appelerAPI("ajouterArticle", {
+            codeBarres: code,
+            reference: reference,
+            designation: designation,
+            prix: 0
+        });
+
+        await chargerCatalogue();
+
+        document.getElementById("catCode").value = "";
+        document.getElementById("catReference").value = "";
+        document.getElementById("catDesignation").value = "";
+
+        alert("Article ajouté dans Google Sheets !");
+    } catch (erreur) {
+        alert("Erreur lors de l'ajout : " + erreur.message);
+    }
+}
+
+// CHARGER LE CATALOGUE DEPUIS GOOGLE SHEETS
+async function chargerCatalogue() {
+    try {
+        const resultat = await appelerAPI("obtenirArticles");
+
+        catalogue = resultat.articles.slice(1).map(ligne => ({
+            code: String(ligne[0]),
+            reference: String(ligne[1] || ""),
+            designation: String(ligne[2] || ""),
+            prix: ligne[3] || ""
+        }));
+
+        localStorage.setItem("catalogue", JSON.stringify(catalogue));
+        afficherCatalogue();
+        console.log("Catalogue chargé depuis Google Sheets :", catalogue.length, "articles");
+    } catch (erreur) {
+        console.error("Erreur de chargement du catalogue :", erreur);
+        alert("Impossible de charger le catalogue : " + erreur.message);
+    }
+}
+
+function afficherCatalogue() {
+    const liste = document.getElementById("listeCatalogue");
+    liste.innerHTML = "";
+    if (catalogue.length === 0) {
+        liste.textContent = "Aucun article dans le catalogue.";
+        return;
+    }
+    const recherche=(document.getElementById("rechercheCatalogue")?.value||"").trim().toLowerCase();
+    catalogue.filter(a=>[a.code,a.reference,a.designation].join(" ").toLowerCase().includes(recherche)).forEach(article => {
+        const ligne = document.createElement("div");
+        ligne.className = "carte";
+        const nom = document.createElement("strong");
+        nom.textContent = article.designation;
+        const details = document.createElement("p");
+        details.textContent = "Code : " + article.code + " | Référence : " + (article.reference || "Non renseignée");
+        ligne.append(nom, details);
+        if (utilisateurConnecte && utilisateurConnecte.role === "ADMIN") {
+            const actions = document.createElement("div");
+            actions.className = "actions-carte";
+            const modifier = document.createElement("button");
+            modifier.type = "button";
+            modifier.textContent = "Modifier";
+            modifier.onclick = () => modifierArticleCatalogue(article);
+            const supprimer = document.createElement("button");
+            supprimer.type = "button";
+            supprimer.textContent = "Supprimer";
+            supprimer.className = "bouton-danger";
+            supprimer.onclick = () => supprimerArticleCatalogue(article);
+            actions.append(modifier, supprimer);
+            ligne.appendChild(actions);
+        }
+        liste.appendChild(ligne);
+    });
+}
+
+async function modifierArticleCatalogue(article) {
+    const reference = prompt("Nouvelle référence :", article.reference || "");
+    if (reference === null) return;
+    const designation = prompt("Nouvelle désignation :", article.designation || "");
+    if (designation === null || !designation.trim()) return;
+    const prixSaisi = prompt("Nouveau prix (0 si non utilisé) :", String(article.prix || 0));
+    if (prixSaisi === null) return;
+    const prix = Number(prixSaisi);
+    if (!Number.isFinite(prix) || prix < 0) { alert("Prix invalide."); return; }
+    try {
+        await appelerAPI("modifierArticle", { codeBarres: article.code, reference: reference.trim(), designation: designation.trim(), prix });
+        await chargerCatalogue();
+        alert("Article modifié.");
+    } catch (erreur) { alert("Modification impossible : " + erreur.message); }
+}
+
+async function supprimerArticleCatalogue(article) {
+    if (!confirm("Supprimer l'article « " + article.designation + " » du catalogue ?")) return;
+    try {
+        await appelerAPI("supprimerArticle", { codeBarres: article.code });
+        await chargerCatalogue();
+        alert("Article supprimé.");
+    } catch (erreur) { alert("Suppression impossible : " + erreur.message); }
+}
+
+afficherCatalogue();
+document.getElementById("code").disabled = true;
+document.getElementById("quantite").disabled = true;
+document.querySelector('button[onclick="validerArticle()"]').disabled = true;
+
+
+function rechercherArticle() {
+
+    const code = document.getElementById("code").value.trim();
+
+    const designation = document.getElementById("designation");
+    const reference = document.getElementById("reference");
+    const statut = document.getElementById("statutArticle");
+
+    designation.value = "";
+    reference.value = "";
+
+    if (code === "") {
+        statut.textContent = "";
+        return;
+    }
+
+    const article = catalogue.find(
+        item => item.code === code
+    );
+
+    if (article) {
+
+        designation.value = article.designation;
+        reference.value = article.reference || "";
+
+        statut.textContent = "Article reconnu !";
+        statut.style.color = "green";
+
+    } else {
+
+        statut.textContent = "Article inconnu : " + code;
+        statut.style.color = "red";
+
+    }
+}
+
+function gererToucheScan(event) {
+
+    if (event.key === "Enter") {
+
+        event.preventDefault();
+
+        const designation = document.getElementById("designation").value;
+
+        if (designation !== "") {
+            document.getElementById("quantite").focus();
+        }
+    }
+}
+
+function afficherArticles() {
+
+    const liste = document.getElementById("listeArticles");
+    liste.innerHTML = "";
+
+    if (articles.length === 0) {
+        liste.textContent = "Aucun article enregistré.";
+        return;
+    }
+
+    articles.forEach(article => {
+
+        const ligne = document.createElement("div");
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#e2f0d9";
+        ligne.style.borderRadius = "8px";
+
+        const nom = document.createElement("strong");
+        nom.textContent = article.designation || "Sans désignation";
+
+        const details = document.createElement("p");
+        details.textContent =
+            "Code : " + article.code +
+            " | Quantité : " + article.quantite;
+
+        ligne.appendChild(nom);
+        ligne.appendChild(details);
+        liste.appendChild(ligne);
+    });
+}
+
+let listesInventaire = [];
+let listeActiveId = "";
+
+let comptagesInventaire = [];
+
+async function chargerInventaires() {
+    try {
+        const resultat = await appelerAPI("obtenirInventaires");
+
+        // La première ligne reçue contient les en-têtes du tableau.
+        listesInventaire = resultat.inventaires.slice(1).map(ligne => ({
+            id: String(ligne[0]),
+            nom: ligne[1],
+            dateCreation: ligne[2],
+            utilisateur: ligne[3],
+            statut: ligne[4]
+        }));
+
+        afficherListes();
+        actualiserSelection();
+
+    } catch (erreur) {
+        console.error("Erreur de chargement des inventaires :", erreur);
+        alert("Impossible de charger les inventaires depuis le serveur.");
+    }
+}
+
+async function creerListe() {
+    const nom = document.getElementById("nomListe").value.trim();
+
+    if (nom === "") {
+        alert("Merci de donner un nom à la liste.");
+        return;
+    }
+
+    const existe = listesInventaire.some(
+        liste => liste.nom.toLowerCase() === nom.toLowerCase()
+    );
+
+    if (existe) {
+        alert("Cette liste existe déjà.");
+        return;
+    }
+
+    try {
+        const resultat = await appelerAPI("creerInventaire", {
+            nomInventaire: nom
+        });
+
+        await chargerInventaires();
+
+        listeActiveId = String(resultat.id);
+        actualiserSelection();
+
+        document.getElementById("nomListe").value = "";
+
+        alert("Nouvelle liste créée !");
+
+    } catch (erreur) {
+        console.error("Erreur de création :", erreur);
+        alert("Impossible de créer l'inventaire : " + erreur.message);
+    }
+}
+
+function actualiserSelection() {
+    const select = document.getElementById("listeActive");
+
+    select.innerHTML = "";
+
+    const choix = document.createElement("option");
+    choix.value = "";
+    choix.textContent = "-- Choisir un inventaire --";
+    select.appendChild(choix);
+
+    listesInventaire.forEach(liste => {
+        const option = document.createElement("option");
+        option.value = liste.id;
+        option.textContent = liste.nom;
+        select.appendChild(option);
+    });
+
+    select.value = listeActiveId;
+
+    if (select.value !== listeActiveId) {
+        listeActiveId = "";
+    }
+
+    afficherSelection();
+}
+
+async function selectionnerListe() {
+    listeActiveId = document.getElementById("listeActive").value;
+    await chargerComptages();
+    afficherSelection();
+    if(listeActiveId){allerA("comptage");document.getElementById("code").focus();}
+}
+
+async function chargerComptages() {
+    if (!listeActiveId) {
+        comptagesInventaire = [];
+        afficherComptages();
+        return;
+    }
+
+    try {
+        const resultat = await appelerAPI("obtenirComptages", {
+            idInventaire: listeActiveId
+        });
+
+        comptagesInventaire = resultat.comptages.map(ligne => ({
+            id: String(ligne[0]),
+            listeId: String(ligne[1]),
+            code: String(ligne[2]),
+            reference: String(ligne[3]),
+            designation: String(ligne[4]),
+            quantite: Number(ligne[5]),
+            utilisateur: String(ligne[6]),
+            date: ligne[7]
+        }));
+
+        afficherComptages();
+
+    } catch (erreur) {
+        console.error("Erreur de chargement des comptages :", erreur);
+        alert("Impossible de charger les comptages : " + erreur.message);
+    }
+}
+
+function afficherSelection() {
+    const message = document.getElementById("messageListe");
+    const actions = document.getElementById("actionsInventaire");
+    actions.innerHTML = "";
+    const liste = listesInventaire.find(item => item.id === listeActiveId);
+    if (!liste) {
+        message.textContent = "Aucune liste sélectionnée.";
+        ["code", "quantite"].forEach(id => document.getElementById(id).disabled = true);
+        document.querySelector('button[onclick="validerArticle()"]').disabled = true;
+        afficherComptages();
+        return;
+    }
+    const cloture = liste.statut !== "EN_COURS";
+    message.textContent = "Inventaire actif : " + liste.nom + " — " + (cloture ? "CLÔTURÉ" : "EN COURS");
+    message.className = cloture ? "etat-ferme" : "etat-ouvert";
+    ["code", "quantite"].forEach(id => document.getElementById(id).disabled = cloture);
+    document.querySelector('button[onclick="validerArticle()"]').disabled = cloture;
+    if (!cloture && utilisateurConnecte) {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "action-secondaire bouton-danger";
+        bouton.textContent = "Clôturer cet inventaire";
+        bouton.onclick = () => cloturerInventaireInterface(liste);
+        actions.appendChild(bouton);
+    }
+    afficherComptages();
+}
+
+async function cloturerInventaireInterface(liste) {
+    if (!confirm("Clôturer définitivement l'inventaire « " + liste.nom + " » ?")) return;
+    try {
+        await appelerAPI("cloturerInventaire", { idInventaire: liste.id });
+        await chargerInventaires();
+        await chargerComptages();
+        alert("Inventaire clôturé.");
+    } catch (erreur) { alert("Clôture impossible : " + erreur.message); }
+}
+
+function afficherListes() {
+    const zone = document.getElementById("listeInventaires");
+
+    zone.innerHTML = "";
+
+    if (listesInventaire.length === 0) {
+        zone.textContent = "Aucune liste créée.";
+        return;
+    }
+
+    listesInventaire.forEach(liste => {
+        const ligne = document.createElement("div");
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#e2f0d9";
+        ligne.style.borderRadius = "8px";
+
+        const nom = document.createElement("strong");
+        nom.textContent = liste.nom;
+
+        const date = document.createElement("p");
+        date.textContent =
+            "Créée le : " +
+            new Date(liste.dateCreation).toLocaleDateString("fr-FR");
+
+        ligne.appendChild(nom);
+        ligne.appendChild(date);
+
+        zone.appendChild(ligne);
+    });
+}
+
+let validationEnCours=false;
+async function validerArticle() {
+    if(validationEnCours)return;validationEnCours=true;
+    const code = document.getElementById("code").value.trim();
+    const reference = document.getElementById("reference").value.trim();
+    const designation = document.getElementById("designation").value.trim();
+    const quantite = document.getElementById("quantite").value;
+
+    if (!listeActiveId) {
+        alert("Merci de sélectionner une liste d'inventaire.");validationEnCours=false;
+        return;
+    }
+
+    if (
+        code === "" ||
+        designation === "" ||
+        quantite === "" ||
+        !Number.isSafeInteger(Number(quantite)) ||
+        Number(quantite) <= 0
+    ) {
+        alert("Merci de renseigner un code, une désignation et une quantité valide.");validationEnCours=false;
+        return;
+    }
+
+    try {
+        await appelerAPI("ajouterComptage", {
+            idInventaire: listeActiveId,
+            codeBarres: code,
+            reference: reference,
+            designation: designation,
+            quantite: Number(quantite)
+        });
+
+        await chargerComptages();
+
+        document.getElementById("code").value = "";
+        document.getElementById("designation").value = "";
+        document.getElementById("quantite").value = "";
+        document.getElementById("reference").value = "";
+        document.getElementById("statutArticle").textContent = "";
+        document.getElementById("code").focus();
+
+    } catch (erreur) {
+        console.error("Erreur d'enregistrement :", erreur);
+        alert("Enregistrement non confirmé. Ne relance pas immédiatement : vérifie d'abord les comptages pour éviter un doublon. " + erreur.message);
+    } finally { validationEnCours=false; }
+}
+
+
+function afficherComptages() {
+    const zone = document.getElementById("listeComptages");
+    zone.innerHTML = "";
+    if (!listeActiveId) { zone.textContent = "Sélectionne une liste."; return; }
+    const recents=document.getElementById("derniersComptages");const hist=document.getElementById("historiqueRecent");
+    const ordre=[...comptagesInventaire].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+    const recentHTML=ordre.slice(0,5);recents.innerHTML="";hist.innerHTML="";
+    if(!recentHTML.length){recents.textContent="Aucun comptage récent.";hist.textContent="Aucun historique disponible.";}else recentHTML.forEach(a=>{const d=document.createElement("div");d.className="recent";d.textContent=(a.designation||a.code)+" — "+a.quantite+" — "+(a.date?new Date(a.date).toLocaleString("fr-FR"):"");recents.appendChild(d);hist.appendChild(d.cloneNode(true));});
+    if (comptagesInventaire.length === 0) { zone.textContent = "Aucun comptage enregistré."; return; }
+
+    const recherche=(document.getElementById("rechercheComptages")?.value||"").trim().toLowerCase();
+    const inventaire = listesInventaire.find(item => item.id === listeActiveId);
+    comptagesInventaire.filter(a=>[a.code,a.reference,a.designation].join(" ").toLowerCase().includes(recherche)).forEach(article => {
+        const ligne = document.createElement("div");
+        ligne.className = "carte";
+        const nom = document.createElement("strong");
+        nom.textContent = article.designation || "Article sans désignation";
+        const details = document.createElement("p");
+        details.textContent = "Code : " + article.code + " | Réf. : " +
+            (article.reference || "Non renseignée") + " | Quantité totale : " + article.quantite;
+
+        const boutonDetail = document.createElement("button");
+        boutonDetail.type = "button";
+        boutonDetail.className = "action-secondaire bouton-secondaire";
+        boutonDetail.textContent = "Voir le détail des comptages ▾";
+        const detailZone = document.createElement("div");
+        detailZone.style.display = "none";
+        detailZone.style.padding = "10px";
+        detailZone.style.background = "#fff";
+        detailZone.style.borderRadius = "6px";
+        detailZone.style.marginTop = "8px";
+
+        boutonDetail.onclick = async () => {
+            if (detailZone.style.display !== "none") {
+                detailZone.style.display = "none";
+                boutonDetail.textContent = "Voir le détail des comptages ▾";
+                return;
+            }
+            detailZone.style.display = "block";
+            boutonDetail.textContent = "Masquer le détail ▴";
+            if (detailZone.dataset.charge) return;
+            detailZone.textContent = "Chargement...";
+            try {
+                const resultat = await appelerAPI("obtenirHistoriqueComptages", {
+                    idInventaire: listeActiveId, codeBarres: article.code
+                });
+                detailZone.innerHTML = "";
+                resultat.comptages.forEach(comptage => {
+                    const p = document.createElement("p");
+                    p.textContent = "Quantité : " + comptage[5] +
+                        " | Utilisateur : " + comptage[6] +
+                        " | Date : " + (comptage[7] ? new Date(comptage[7]).toLocaleString("fr-FR") : "");
+                    detailZone.appendChild(p);
+                });
+                if (!resultat.comptages.length) detailZone.textContent = "Aucun détail disponible.";
+                detailZone.dataset.charge = "oui";
+            } catch (erreur) { detailZone.textContent = "Erreur de chargement : " + erreur.message; }
+        };
+        ligne.append(nom, details, boutonDetail, detailZone);
+
+        if (utilisateurConnecte && utilisateurConnecte.role === "ADMIN" && inventaire && inventaire.statut === "EN_COURS") {
+            const actions = document.createElement("div");
+            actions.className = "actions-carte";
+            const modifier = document.createElement("button");
+            modifier.type = "button";
+            modifier.textContent = "Modifier la quantité";
+            modifier.onclick = () => modifierComptageInterface(article);
+            const supprimer = document.createElement("button");
+            supprimer.type = "button";
+            supprimer.textContent = "Supprimer le comptage";
+            supprimer.className = "bouton-danger";
+            supprimer.onclick = () => supprimerComptageInterface(article);
+            actions.append(modifier, supprimer);
+            ligne.appendChild(actions);
+        }
+        zone.appendChild(ligne);
+    });
+}
+
+async function modifierComptageInterface(article) {
+    const saisie = prompt("Nouvelle quantité totale pour « " + article.designation + " » :", String(article.quantite));
+    if (saisie === null) return;
+    const quantite = Number(saisie);
+    if (!Number.isSafeInteger(quantite) || quantite <= 0) { alert("La quantité doit être un entier supérieur à zéro."); return; }
+    try {
+        await appelerAPI("modifierComptage", { idComptage: article.id, nouvelleQuantite: quantite });
+        await chargerComptages();
+        alert("Quantité modifiée.");
+    } catch (erreur) { alert("Modification impossible : " + erreur.message); }
+}
+
+async function supprimerComptageInterface(article) {
+    if (!confirm("Supprimer « " + article.designation + " » et tous ses scans associés ?")) return;
+    try {
+        await appelerAPI("supprimerComptage", { idComptage: article.id });
+        await chargerComptages();
+        alert("Comptage et scans associés supprimés.");
+    } catch (erreur) { alert("Suppression impossible : " + erreur.message); }
+}
+
+let scannerCodeBarres = null;
+
+let dernierCodeLu="", dernierScanA=0;
+function demarrerScanner(){const statut=document.getElementById("statutScanner");if(!listeActiveId){statut.textContent="Choisis d'abord un inventaire.";ouvrirChoixInventaire();return;}if(typeof Html5Qrcode==="undefined"){statut.textContent="Le moteur de lecture n'est pas chargé.";return;}if(scannerCodeBarres){arreterScanner();}scannerCodeBarres=new Html5Qrcode("lecteurCodeBarres");scannerCodeBarres.start({facingMode:"environment"},{fps:12,qrbox:{width:260,height:150}},function(codeLu){const maintenant=Date.now();if(codeLu===dernierCodeLu&&maintenant-dernierScanA<1800)return;dernierCodeLu=codeLu;dernierScanA=maintenant;document.getElementById("code").value=codeLu;rechercherArticle();statut.textContent="Code détecté : "+codeLu+" — saisie prête. Le scan continu reste actif.";document.getElementById("quantite").focus();},function(){}).catch(e=>{statut.textContent="Impossible de démarrer la caméra : "+e;});}
+async function arreterScanner(){if(scannerCodeBarres){try{await scannerCodeBarres.stop();}catch(e){}try{await scannerCodeBarres.clear();}catch(e){}scannerCodeBarres=null;document.getElementById("statutScanner").textContent="Scanner arrêté.";}}
+
+
+</script>
+</body>
+
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./service-worker.js")
+            .then(function() {
+                console.log("Application PWA activée !");
+            })
+            .catch(function(erreur) {
+                console.error("Erreur PWA :", erreur);
+            });
+    });
+}
+async function restaurerSession() {
+    const jeton = sessionStorage.getItem("jetonSession");
+
+    // Aucun jeton enregistré : on laisse l'écran de connexion affiché.
+    if (!jeton) return;
+
+    const message = document.getElementById("messageConnexion");
+
+    try {
+        message.textContent = "Vérification de la session...";
+
+        const resultat = await appelerAPI("verifierSession");
+
+        if (resultat.valide) {
+            utilisateurConnecte = resultat.utilisateur || null;
+            appliquerDroitsInterface();
+            document.getElementById("ecranConnexion").style.display = "none";
+            message.textContent = "";
+            await chargerCatalogue();
+            await chargerInventaires();
+        } else {
+            sessionStorage.removeItem("jetonSession");
+        }
+
+    } catch (erreur) {
+        // Une session refusée ou expirée doit être supprimée.
+        if (
+            erreur.message.includes("Session") ||
+            erreur.message.includes("Utilisateur désactivé")
+        ) {
+            sessionStorage.removeItem("jetonSession");
+            message.textContent = "Ta session a expiré. Reconnecte-toi.";
+        } else {
+            // En cas de problème Internet, on conserve le jeton.
+            message.textContent = "Impossible de vérifier la session. Vérifie ta connexion.";
+        }
+    }
+}
+
+restaurerSession();
+</script>
+
+</html>
