@@ -424,6 +424,25 @@ async function connecterUtilisateur() {
     }
 }
 
+// CHARGER LE CATALOGUE DEPUIS GOOGLE SHEETS
+async function chargerCatalogue() {
+    try {
+        const resultat = await appelerAPI("obtenirArticles");
+        catalogue = (resultat.articles || []).slice(1).map(ligne => ({
+            code: String(ligne[0] || ""),
+            reference: String(ligne[1] || ""),
+            designation: String(ligne[2] || ""),
+            prix: ligne[3] || ""
+        }));
+        localStorage.setItem("catalogue", JSON.stringify(catalogue));
+        afficherCatalogue();
+        console.log("Catalogue chargé depuis Google Sheets :", catalogue.length, "articles");
+    } catch (erreur) {
+        console.error("Erreur de chargement du catalogue :", erreur);
+        throw erreur;
+    }
+}
+
 function afficherCatalogue() {
     const liste = document.getElementById("listeCatalogue");
     liste.innerHTML = "";
