@@ -13,7 +13,7 @@
       h1,h2,h3{color:var(--navy);margin:0} h1{font-size:23px;letter-spacing:.02em} h2{font-size:19px;margin:0 0 16px} h3{font-size:15px;margin:20px 0 10px} p{line-height:1.45} label{display:block;font-weight:650;font-size:13px;color:#42546a;margin:15px 0 6px}
       input,select{width:100%;max-width:100%;min-height:46px;padding:12px 13px;border:1px solid #cbd6e2;border-radius:11px;background:#fff;color:var(--ink);font:inherit;font-size:16px;outline:none} input:focus,select:focus{border-color:#4778ae;box-shadow:0 0 0 3px rgba(71,120,174,.13)} input[readonly]{background:#f6f8fb}
       button{border:0;border-radius:11px;background:var(--navy);color:#fff;font:650 14px inherit;min-height:44px;padding:11px 15px;cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}.action-secondaire,.bouton-secondaire{background:#e8eef5;color:var(--navy)}.bouton-danger{background:#fff0ee;color:#a52828}.carte,.conteneur{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin:12px 0}.conteneur{max-width:560px;margin:0 auto}.carte p{margin:7px 0;color:var(--muted);font-size:13px}.actions-carte{display:flex;gap:8px;flex-wrap:wrap}.actions-carte button{flex:1 1 120px}.etat-ferme{color:var(--red);font-weight:700}.etat-ouvert{color:var(--green);font-weight:700}
-      .appbar{position:sticky;top:0;z-index:100;background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px #0e274433}.appbar h1{color:#fff;flex:1}.iconbtn{width:44px;min-width:44px;padding:0;font-size:21px;background:#ffffff1a}.appmain{max-width:1050px;margin:0 auto;padding:16px}.section{scroll-margin-top:78px;margin:0 0 18px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.sectionhead h2{margin:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{min-height:38px;padding:8px 12px}.barre-session{display:none!important}.statusbar{font-size:12px;color:var(--muted);padding:8px 10px;border-radius:9px;background:#f4f7fb;margin:10px 0}.statusbar.online{color:var(--green);background:#eaf7f0}.statusbar.offline{color:#9a5200;background:#fff4df}
+      .appbar{position:sticky;top:0;z-index:100;background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px #0e274433}.appbar h1{color:#fff;flex:1}.iconbtn{width:44px;min-width:44px;padding:0;font-size:21px;background:#ffffff1a}.appmain{max-width:1050px;margin:0 auto;padding:16px}.section{scroll-margin-top:78px;margin:0 0 18px}.section.page-hidden{display:none!important}.section.page-active{display:block!important}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.sectionhead h2{margin:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{min-height:38px;padding:8px 12px}.barre-session{display:none!important}.statusbar{font-size:12px;color:var(--muted);padding:8px 10px;border-radius:9px;background:#f4f7fb;margin:10px 0}.statusbar.online{color:var(--green);background:#eaf7f0}.statusbar.offline{color:#9a5200;background:#fff4df}
       #menuLateral{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);background:#fff;z-index:300;box-shadow:12px 0 35px #0b1f3633;transform:translateX(-110%);transition:transform .22s;padding:22px 18px;overflow:auto}#menuLateral.ouvert{transform:translateX(0)}#voileMenu{display:none;position:fixed;inset:0;background:#0b1f3666;z-index:299}#voileMenu.ouvert{display:block}.menuitem{display:block;width:100%;text-align:left;background:#f2f5f9;color:var(--navy);margin:8px 0}.menuidentity{padding:12px;background:#f2f5f9;border-radius:12px;margin:16px 0;color:var(--muted);font-size:13px}
       .bottomnav{position:fixed;z-index:120;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px max(6px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #17365d0d}.bottomnav button{background:transparent;color:var(--navy);font-size:11px;min-height:48px;padding:5px 8px;flex:1}.bottomnav span{display:block;font-size:19px;margin-bottom:2px}
       .searchbar{margin:8px 0 12px}.menu-dots{float:right;width:38px;min-height:36px;padding:0;background:#edf2f7;color:var(--navy);font-size:20px}.actions-carte[hidden]{display:none}.recent{border-left:3px solid #6d8fb5;padding:8px 10px;margin:7px 0;background:#f6f8fb;border-radius:0 8px 8px 0;font-size:13px}
@@ -61,20 +61,16 @@
 <div id="notificationConnexion" style="display:none; position:fixed; top:20px; left:10%; width:80%; background:#d9ead3; color:#274e13; padding:15px; text-align:center; border-radius:8px; z-index:10000;"></div>
 
 <div class="appbar"><button class="iconbtn" type="button" aria-label="Ouvrir le menu" onclick="ouvrirMenu()">☰</button><h1>INVENTAIRE MOBILE</h1><button class="iconbtn" type="button" aria-label="Plein écran" onclick="basculerPleinEcran()">⛶</button></div>
-<div id="voileMenu" onclick="fermerMenu()"></div><aside id="menuLateral"><h2>Navigation</h2><div id="identiteMenu" class="menuidentity">Session non connectée</div><button class="menuitem" onclick="allerA('accueil')">⌂ Accueil</button><button class="menuitem" onclick="allerA('inventaires')">▤ Inventaires</button><button class="menuitem" onclick="allerA('comptage')">▣ Comptage / scanner</button><button class="menuitem" onclick="allerA('catalogue')">▦ Catalogue</button><button class="menuitem" onclick="allerA('historique')">◷ Historique</button><button id="menuAdmin" class="menuitem" onclick="allerA('inventaires')" style="display:none">⚙ Administration</button><button class="menuitem bouton-danger" onclick="deconnecterUtilisateur()">Se déconnecter</button></aside>
+<div id="voileMenu" onclick="fermerMenu()"></div><aside id="menuLateral"><h2>Navigation</h2><div id="identiteMenu" class="menuidentity">Session non connectée</div><button class="menuitem" onclick="allerA('accueil')">⌂ Accueil</button><button class="menuitem" onclick="allerA('inventaires')">▤ Inventaires</button><button class="menuitem" onclick="allerA('comptage')">▣ Comptage / scanner</button><button class="menuitem" onclick="allerA('catalogue')">▦ Catalogue</button><button class="menuitem" onclick="allerA('historique')">◷ Historique</button><button id="menuAdmin" class="menuitem" onclick="allerA('administration')" style="display:none">⚙ Administration</button><button class="menuitem bouton-danger" onclick="deconnecterUtilisateur()">Se déconnecter</button></aside>
 <div class="statusbar" id="etatReseau">Vérification de la connexion…</div>
-<div class="appmain"><section id="accueil" class="section"><div class="sectionhead"><h2>Tableau de bord</h2></div><div class="carte"><strong>Bienvenue dans votre espace inventaire</strong><p>Choisissez un inventaire pour commencer un comptage ou consultez les dernières opérations.</p><div class="toolbar"><button onclick="allerA('inventaires')">Mes inventaires</button><button class="action-secondaire" onclick="ouvrirChoixInventaire()">Démarrer un scan</button></div></div>
-<div class="grid-two">
-  <div class="carte"><h3>Les 3 dernières listes</h3><div id="tableauDernieresListes">Chargement…</div></div>
-  <div class="carte"><h3>Les 5 derniers articles scannés</h3><div id="tableauDerniersScans">Chargement…</div></div>
-</div></section>
+<div class="appmain"><section id="accueil" class="section"><div class="sectionhead"><h2>Tableau de bord</h2></div><div class="carte"><strong>Bienvenue dans votre espace inventaire</strong><p>Choisissez un inventaire pour commencer un comptage ou consultez les dernières opérations.</p><div class="toolbar"><button onclick="allerA('inventaires')">Mes inventaires</button><button class="action-secondaire" onclick="ouvrirChoixInventaire()">Démarrer un scan</button></div></div></section>
 <h1 style="display:none">INVENTAIRE</h1>
 <div id="barreSession" class="barre-session" style="display:none;">
   <span id="identiteSession"></span>
   <button type="button" class="action-secondaire bouton-secondaire" onclick="deconnecterUtilisateur()">SE DÉCONNECTER</button>
 </div>
 
-<section id="inventaires" class="section"><div class="sectionhead"><h2>Mes inventaires</h2></div>
+<section id="inventaires" class="section page-hidden"><div class="sectionhead"><h2>Mes inventaires</h2></div>
 
 <label>Nom de la nouvelle liste</label>
 <input type="text" id="nomListe"
@@ -103,12 +99,8 @@
 <p id="messageListe">Aucune liste sélectionnée.</p>
 <div id="actionsInventaire"></div></section>
 
-</div>
 
-<hr>
-
-
-<section id="catalogue" class="section"><div class="sectionhead"><h2>Catalogue</h2></div><input id="rechercheCatalogue" class="searchbar" placeholder="Rechercher code, référence ou désignation…" oninput="appliquerFiltres()">
+<section id="catalogue" class="section page-hidden"><div class="sectionhead"><h2>Catalogue</h2></div><input id="rechercheCatalogue" class="searchbar" placeholder="Rechercher code, référence ou désignation…" oninput="appliquerFiltres()">
 
 <label id="labelCatCode">Code-barres</label>
 <input type="text" id="catCode" placeholder="Code-barres">
@@ -129,7 +121,7 @@
     Aucun article dans le catalogue.
 </div>
 
-</section><section id="comptage" class="section"><div class="conteneur">
+</section><section id="comptage" class="section page-hidden"><div class="conteneur">
 
      
 <label>Code-barres</label>
@@ -140,8 +132,6 @@
     autocomplete="off"
     oninput="rechercherArticle()"
     onkeydown="gererToucheScan(event)"
-    inputmode="text"
-    enterkeyhint="done"
 >
 
 <div class="scan-actions"><button type="button" onclick="demarrerScanner()">📷 Scan continu</button><button type="button" class="action-secondaire" onclick="arreterScanner()">Arrêter</button></div>
@@ -186,7 +176,7 @@
 
 <div id="listeArticles">
     Aucun article enregistré.
-</div></section><section id="historique" class="section"><h2>Historique récent</h2><div id="historiqueRecent"></div></section></div><nav class="bottomnav"><button onclick="allerA('accueil')"><span>⌂</span>Accueil</button><button onclick="allerA('inventaires')"><span>▤</span>Listes</button><button onclick="ouvrirChoixInventaire()"><span>▣</span>Scanner</button><button onclick="allerA('catalogue')"><span>▦</span>Catalogue</button></nav>
+</div></section><section id="historique" class="section page-hidden"><h2>Historique récent</h2><div id="historiqueRecent"></div></section><section id="administration" class="section page-hidden"><h2>Administration</h2><div class="carte"><strong>Gestion administrative</strong><p>Les fonctions réservées à l’administrateur sont accessibles depuis les menus des éléments. Les droits sont vérifiés par le serveur.</p></div></section></div><nav class="bottomnav"><button onclick="allerA('accueil')"><span>⌂</span>Accueil</button><button onclick="allerA('inventaires')"><span>▤</span>Listes</button><button onclick="ouvrirChoixInventaire()"><span>▣</span>Scanner</button><button onclick="allerA('catalogue')"><span>▦</span>Catalogue</button></nav>
 
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="./configuration.js"></script>
@@ -195,12 +185,35 @@
 
 function ouvrirMenu(){document.getElementById("menuLateral").classList.add("ouvert");document.getElementById("voileMenu").classList.add("ouvert");}
 function fermerMenu(){document.getElementById("menuLateral").classList.remove("ouvert");document.getElementById("voileMenu").classList.remove("ouvert");}
-function allerA(id){fermerMenu();const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
-function ouvrirChoixInventaire(){listeActiveId="";const sel=document.getElementById("listeActive");if(sel){sel.value="";afficherSelection();allerA("inventaires");sel.focus();sel.scrollIntoView({behavior:"smooth",block:"center"});}}
+let ouvertureComptageAutorisee = false;
+let pageActive = "accueil";
+function allerA(id){
+    const pages = ["accueil", "inventaires", "comptage", "catalogue", "historique", "administration"];
+    if (!pages.includes(id)) return;
+    if (id === "comptage" && !ouvertureComptageAutorisee) { ouvrirChoixInventaire(); return; }
+    if (id === "comptage") ouvertureComptageAutorisee = false;
+    if (id === "administration" && (!utilisateurConnecte || utilisateurConnecte.role !== "ADMIN")) id = "accueil";
+    fermerMenu();
+    document.querySelectorAll(".appmain > .section").forEach(section => {
+        section.classList.toggle("page-active", section.id === id);
+        section.classList.toggle("page-hidden", section.id !== id);
+    });
+    pageActive = id;
+    window.scrollTo({top: 0, behavior: "instant"});
+}
+function ouvrirChoixInventaire(){
+    ouvertureComptageAutorisee = false;
+    listeActiveId = "";
+    const sel = document.getElementById("listeActive");
+    if (sel) sel.value = "";
+    afficherSelection();
+    allerA("inventaires");
+}
 async function basculerPleinEcran(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){alert("Le mode plein écran n'est pas disponible sur cet appareil.");}}
 function mettreAJourEtatReseau(){const el=document.getElementById("etatReseau");if(!el)return;el.textContent=navigator.onLine?"● Connexion réseau disponible":"● Hors connexion — les opérations non confirmées doivent être vérifiées";el.className="statusbar "+(navigator.onLine?"online":"offline");}
 window.addEventListener("online",mettreAJourEtatReseau);window.addEventListener("offline",mettreAJourEtatReseau);mettreAJourEtatReseau();
 function appliquerFiltres(){afficherCatalogue();afficherComptages();}
+window.addEventListener("DOMContentLoaded", () => allerA("accueil"));
 function exporterCSV(){if(!comptagesInventaire.length){alert("Aucun comptage à exporter.");return;}const lignes=[["Code-barres","Référence","Désignation","Quantité","Utilisateur","Date"],...comptagesInventaire.map(a=>[a.code,a.reference,a.designation,a.quantite,a.utilisateur,a.date])];const csv="\ufeff"+lignes.map(l=>l.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="comptages-inventaire.csv";a.click();URL.revokeObjectURL(url);}
 function exporterPDF(){if(!comptagesInventaire.length){alert("Aucun comptage à exporter.");return;}window.print();}
 
@@ -551,7 +564,6 @@ async function chargerInventaires() {
 
         afficherListes();
         actualiserSelection();
-        await chargerTableauBord();
 
     } catch (erreur) {
         console.error("Erreur de chargement des inventaires :", erreur);
@@ -626,7 +638,7 @@ async function selectionnerListe() {
     listeActiveId = document.getElementById("listeActive").value;
     await chargerComptages();
     afficherSelection();
-    if(listeActiveId){allerA("comptage");}
+    if(listeActiveId){ouvertureComptageAutorisee=true;allerA("comptage");document.getElementById("code").focus();}
 }
 
 async function chargerComptages() {
@@ -700,6 +712,7 @@ async function cloturerInventaireInterface(liste) {
 
 function afficherListes() {
     const zone = document.getElementById("listeInventaires");
+
     zone.innerHTML = "";
 
     if (listesInventaire.length === 0) {
@@ -707,105 +720,27 @@ function afficherListes() {
         return;
     }
 
-    const admin = utilisateurConnecte && utilisateurConnecte.role === "ADMIN";
     listesInventaire.forEach(liste => {
         const ligne = document.createElement("div");
-        ligne.className = "carte";
+
+        ligne.style.padding = "12px";
+        ligne.style.marginTop = "10px";
+        ligne.style.background = "#e2f0d9";
+        ligne.style.borderRadius = "8px";
+
         const nom = document.createElement("strong");
         nom.textContent = liste.nom;
-        const date = document.createElement("p");
-        date.textContent = "Créée le : " +
-            new Date(liste.dateCreation).toLocaleDateString("fr-FR") +
-            " — " + (liste.statut === "EN_COURS" ? "EN COURS" : "CLÔTURÉE");
-        ligne.append(nom, date);
 
-        if (admin) {
-            const actions = document.createElement("div");
-            actions.className = "actions-carte";
-            if (liste.statut !== "EN_COURS") {
-                const reactiver = document.createElement("button");
-                reactiver.type = "button";
-                reactiver.className = "action-secondaire";
-                reactiver.textContent = "Réactiver la liste";
-                reactiver.onclick = () => reactiverInventaireInterface(liste);
-                actions.appendChild(reactiver);
-            }
-            const supprimer = document.createElement("button");
-            supprimer.type = "button";
-            supprimer.className = "bouton-danger";
-            supprimer.textContent = "Supprimer la liste";
-            supprimer.onclick = () => supprimerInventaireInterface(liste);
-            actions.appendChild(supprimer);
-            ligne.appendChild(actions);
-        }
+        const date = document.createElement("p");
+        date.textContent =
+            "Créée le : " +
+            new Date(liste.dateCreation).toLocaleDateString("fr-FR");
+
+        ligne.appendChild(nom);
+        ligne.appendChild(date);
+
         zone.appendChild(ligne);
     });
-}
-
-async function reactiverInventaireInterface(liste) {
-    if (!confirm("Réactiver la liste « " + liste.nom + " » ? Elle redeviendra modifiable et comptable.")) return;
-    try {
-        await appelerAPI("reactiverInventaire", { idInventaire: liste.id });
-        await chargerInventaires();
-        if (listeActiveId === liste.id) await chargerComptages();
-        alert("Liste réactivée.");
-    } catch (erreur) {
-        alert("Réactivation impossible : " + erreur.message);
-    }
-}
-
-async function supprimerInventaireInterface(liste) {
-    if (!confirm("Supprimer définitivement la liste « " + liste.nom + " » ainsi que tous ses comptages et scans ? Cette action est irréversible.")) return;
-    try {
-        await appelerAPI("supprimerInventaire", { idInventaire: liste.id });
-        if (listeActiveId === liste.id) {
-            listeActiveId = "";
-            comptagesInventaire = [];
-            afficherSelection();
-        }
-        await chargerInventaires();
-        alert("Liste, comptages et scans supprimés.");
-    } catch (erreur) {
-        alert("Suppression impossible : " + erreur.message);
-    }
-}
-
-async function chargerTableauBord() {
-    const zoneListes = document.getElementById("tableauDernieresListes");
-    const zoneScans = document.getElementById("tableauDerniersScans");
-    if (!zoneListes || !zoneScans || !sessionStorage.getItem("jetonSession")) return;
-    try {
-        const resultat = await appelerAPI("obtenirTableauBord");
-        zoneListes.innerHTML = "";
-        zoneScans.innerHTML = "";
-        if (!resultat.dernieresListes || !resultat.dernieresListes.length) {
-            zoneListes.textContent = "Aucune liste créée.";
-        } else {
-            resultat.dernieresListes.forEach(liste => {
-                const p = document.createElement("p");
-                p.className = "recent";
-                p.textContent = liste.nom + " — " + liste.statut;
-                zoneListes.appendChild(p);
-            });
-        }
-        if (!resultat.derniersScans || !resultat.derniersScans.length) {
-            zoneScans.textContent = "Aucun scan enregistré.";
-        } else {
-            resultat.derniersScans.forEach(scan => {
-                const p = document.createElement("p");
-                p.className = "recent";
-                const date = scan.date ? new Date(scan.date).toLocaleString("fr-FR") : "";
-                p.textContent = (scan.designation || scan.codeBarres) +
-                    " — Qté " + scan.quantite + (scan.inventaire ? " — " + scan.inventaire : "") +
-                    (date ? " — " + date : "");
-                zoneScans.appendChild(p);
-            });
-        }
-    } catch (erreur) {
-        console.warn("Tableau de bord indisponible :", erreur.message);
-        zoneListes.textContent = "Tableau de bord momentanément indisponible.";
-        zoneScans.textContent = "Tableau de bord momentanément indisponible.";
-    }
 }
 
 let validationEnCours=false;
@@ -842,7 +777,6 @@ async function validerArticle() {
         });
 
         await chargerComptages();
-        await chargerTableauBord();
 
         document.getElementById("code").value = "";
         document.getElementById("designation").value = "";
