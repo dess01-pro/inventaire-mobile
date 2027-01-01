@@ -213,7 +213,7 @@
         <label>Quantité</label>
         <input type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" step="1" min="1" id="quantite" placeholder="0" autocomplete="off">
 
-        <button id="boutonValiderComptage" onclick="validerArticle()">VALIDER</button>
+        <button type="button" id="boutonValiderComptage" onclick="validerArticle()">VALIDER</button>
 <button type="button" id="boutonAnnulerScan" class="undo-button" onclick="annulerDernierScan()" disabled>↶ Annuler mon dernier scan</button>
 
 
@@ -325,6 +325,8 @@ async function appelerAPI(action, donnees = {}) {
     return resultat;
 }
 let utilisateurConnecte = null;
+let validationEnCours = false;
+let synchronisationEnCours = false;
 
 function appliquerDroitsInterface() {
     const barre = document.getElementById("barreSession");
@@ -377,13 +379,19 @@ async function connecterUtilisateur() {
     const nom = document.getElementById("identifiantConnexion").value.trim();
     const motDePasse = document.getElementById("motDePasseConnexion").value;
     const message = document.getElementById("messageConnexion");
+    const ecran = document.getElementById("ecranConnexion");
+    const chargement = document.getElementById("ecranChargementSession");
+    const texteChargement = document.getElementById("texteChargementSession");
 
     if (!nom || !motDePasse) {
         message.textContent = "Merci de renseigner les deux champs.";
         return;
     }
 
-    message.textContent = "Connexion en cours...";
+    // Afficher le même écran plein écran que lors de la restauration de session.
+    texteChargement.textContent = "Connexion à votre inventaire…";
+    chargement.style.display = "flex";
+    ecran.style.display = "none";
 
     try {
         const resultat = await appelerAPI("connexion", {
@@ -394,91 +402,25 @@ async function connecterUtilisateur() {
         localStorage.setItem("jetonSession", resultat.jeton);
         utilisateurConnecte = resultat.utilisateur || null;
         appliquerDroitsInterface();
-
-        document.getElementById("ecranConnexion").style.display = "none";
         await chargerCatalogue();
         await chargerInventaires();
-        actualiserEtatFile();
-        await synchroniserFileComptages();
+        await actualiserEtatFile();
+        await tenterSynchronisationFile();
+
         message.textContent = "";
+        chargement.style.display = "none";
+        ecran.style.display = "none";
 
         const notification = document.getElementById("notificationConnexion");
-    notification.textContent = "✓ Connexion réussie !";
-    notification.style.display = "block";
-
-setTimeout(() => {
-    notification.style.display = "none";
-}, 2500);
+        notification.textContent = "✓ Connexion réussie !";
+        notification.style.display = "block";
+        setTimeout(() => { notification.style.display = "none"; }, 2500);
 
     } catch (erreur) {
-        message.textContent = erreur.message;
+        chargement.style.display = "none";
+        ecran.style.display = "flex";
+        message.textContent = erreur.message || "Connexion impossible. Réessaie.";
         message.style.color = "red";
-    }
-}
-
-let articles = JSON.parse(localStorage.getItem("inventaire") || "[]");
-
-
-// BASE DE DONNEES DU CATALOGUE
-
-let catalogue = JSON.parse(
-    localStorage.getItem("catalogue") || "[]"
-);
-
-// AJOUTER UN ARTICLE AU CATALOGUE DANS GOOGLE SHEETS
-async function ajouterCatalogue() {
-    const code = document.getElementById("catCode").value.trim();
-    const reference = document.getElementById("catReference").value.trim();
-    const designation = document.getElementById("catDesignation").value.trim();
-
-    if (!code || !designation) {
-        alert("Le code-barres et la désignation sont obligatoires.");
-        return;
-    }
-
-    if (catalogue.some(article => String(article.code) === code)) {
-        alert("Cet article existe déjà dans le catalogue.");
-        return;
-    }
-
-    try {
-        await appelerAPI("ajouterArticle", {
-            codeBarres: code,
-            reference: reference,
-            designation: designation,
-            prix: 0
-        });
-
-        await chargerCatalogue();
-
-        document.getElementById("catCode").value = "";
-        document.getElementById("catReference").value = "";
-        document.getElementById("catDesignation").value = "";
-
-        alert("Article ajouté dans Google Sheets !");
-    } catch (erreur) {
-        alert("Erreur lors de l'ajout : " + erreur.message);
-    }
-}
-
-// CHARGER LE CATALOGUE DEPUIS GOOGLE SHEETS
-async function chargerCatalogue() {
-    try {
-        const resultat = await appelerAPI("obtenirArticles");
-
-        catalogue = resultat.articles.slice(1).map(ligne => ({
-            code: String(ligne[0]),
-            reference: String(ligne[1] || ""),
-            designation: String(ligne[2] || ""),
-            prix: ligne[3] || ""
-        }));
-
-        localStorage.setItem("catalogue", JSON.stringify(catalogue));
-        afficherCatalogue();
-        console.log("Catalogue chargé depuis Google Sheets :", catalogue.length, "articles");
-    } catch (erreur) {
-        console.error("Erreur de chargement du catalogue :", erreur);
-        alert("Impossible de charger le catalogue : " + erreur.message);
     }
 }
 
@@ -597,18 +539,23 @@ function rechercherArticle() {
 }
 
 function gererToucheScan(event) {
-
-    if (event.key === "Enter") {
-
-        event.preventDefault();
-
-        const designation = document.getElementById("designation").value;
-
-        if (designation !== "") {
-            /* Pas de focus automatique : clavier fermé après lecture. */
-        }
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const designation = document.getElementById("designation").value.trim();
+    if (designation) {
+        const quantite = document.getElementById("quantite");
+        quantite.focus();
+        quantite.select();
     }
 }
+
+// La touche Entrée dans la quantité déclenche la même validation que le bouton.
+document.getElementById("quantite").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        validerArticle();
+    }
+});
 
 function afficherArticles() {
 
@@ -1146,7 +1093,7 @@ async function restaurerSession() {
             await chargerCatalogue();
             await chargerInventaires();
             actualiserEtatFile();
-            await synchroniserFileComptages();
+            await tenterSynchronisationFile();
 
             restaurationTerminee = true;
             return;
