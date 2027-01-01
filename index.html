@@ -95,7 +95,13 @@
 </div>
 
 <p id="messageListe" class="inventory-hint">Appuie sur le nom d’un inventaire pour afficher ses actions.</p>
-<div id="actionsInventaire" class="inventory-actions"></div></section>
+<div id="actionsInventaire" class="inventory-actions"></div>
+<div class="carte" id="zoneListeComptagesInventaire">
+  <h2>Articles comptés dans cet inventaire</h2>
+  <p class="inventory-hint">Ouvre une fiche pour consulter ou modifier la quantité. Les scans individuels ne sont pas affichés ici.</p>
+  <input id="rechercheComptages" class="searchbar" placeholder="Filtrer par code, référence ou désignation…" oninput="appliquerFiltres()">
+  <div id="listeComptages">Sélectionne un inventaire pour afficher ses articles.</div>
+</div></section>
 <section id="choixScanner" class="section page-hidden"><div class="sectionhead"><h2>Choisir l'inventaire à scanner</h2></div>
 <p class="inventory-hint">Sélectionne un inventaire pour commencer le comptage.</p><div id="listeInventairesScanner"></div>
 <p id="messageChoixScanner" class="inventory-hint" aria-live="polite"></p></section>
@@ -170,23 +176,13 @@
 
         <button id="boutonValiderComptage" onclick="validerArticle()">VALIDER</button>
 <button type="button" id="boutonAnnulerScan" class="undo-button" onclick="annulerDernierScan()" disabled>↶ Annuler mon dernier scan</button>
-<div id="etatFileAttente" class="queuebar" style="display:none"></div>        
+
 
 <hr>
-
-<h2>Comptages de la liste active</h2><input id="rechercheComptages" class="searchbar" placeholder="Filtrer les comptages…" oninput="appliquerFiltres()"><h3>Derniers comptages</h3><div id="derniersComptages"></div>
-
-<div id="listeComptages">
-    Aucun comptage enregistré.
-</div>
-    
-<hr>
-
-<h2>Articles inventoriés</h2>
-
-<div id="listeArticles">
-    Aucun article enregistré.
-</div></section><section id="historique" class="section"><h2>Historique récent</h2><div id="historiqueRecent"></div></section><section id="administration" class="section page-hidden"><h2>Administration</h2><div class="carte"><strong>Gestion administrative</strong><p>Les actions d’administration du catalogue et des comptages sont disponibles depuis les menus des fiches. Les droits restent contrôlés par le serveur.</p></div></section></div><nav class="bottomnav"><button onclick="allerA('accueil')"><span>⌂</span>Accueil</button><button onclick="allerA('inventaires')"><span>▤</span>Listes</button><button onclick="ouvrirChoixInventaire()"><span>▣</span>Scanner</button><button onclick="allerA('catalogue')"><span>▦</span>Catalogue</button></nav>
+<h2>Les 5 derniers articles scannés</h2>
+<div id="derniersComptages">Aucun comptage récent.</div>
+<div id="etatFileAttente" class="queuebar" style="display:none"></div>
+</section><section id="historique" class="section"><h2>Historique récent</h2><div id="historiqueRecent"></div></section><section id="administration" class="section page-hidden"><h2>Administration</h2><div class="carte"><strong>Gestion administrative</strong><p>Les actions d’administration du catalogue et des comptages sont disponibles depuis les menus des fiches. Les droits restent contrôlés par le serveur.</p></div></section></div><nav class="bottomnav"><button onclick="allerA('accueil')"><span>⌂</span>Accueil</button><button onclick="allerA('inventaires')"><span>▤</span>Listes</button><button onclick="ouvrirChoixInventaire()"><span>▣</span>Scanner</button><button onclick="allerA('catalogue')"><span>▦</span>Catalogue</button></nav>
 
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -208,7 +204,7 @@ function allerA(id) {
         ouvrirChoixInventaire();
         return;
     }
-    if (id === "comptage") ouvertureComptageAutorisee = false;
+    if (id === "comptage") { ouvertureComptageAutorisee = false; setTimeout(() => { const champ=document.getElementById("code"); if(champ && !champ.disabled) champ.focus({preventScroll:true}); }, 120); }
     if (id === "administration" && (!utilisateurConnecte || utilisateurConnecte.role !== "ADMIN")) id = "accueil";
     fermerMenu();
     document.querySelectorAll(".section").forEach(section => {
@@ -317,7 +313,7 @@ function appliquerDroitsInterface() {
     const saisieAutorisee = Boolean(utilisateurConnecte && inventaireActif && inventaireActif.statut === "EN_COURS");
     document.getElementById("code").disabled = !saisieAutorisee;
     document.getElementById("quantite").disabled = !saisieAutorisee;
-    document.querySelector('button[onclick="validerArticle()"]').disabled = !saisieAutorisee;
+    document.getElementById("boutonValiderComptage").disabled = !saisieAutorisee;
     const undo=document.getElementById("boutonAnnulerScan");if(undo)undo.disabled=!saisieAutorisee;
 }
 
@@ -524,10 +520,6 @@ async function supprimerArticleCatalogue(article) {
 }
 
 afficherCatalogue();
-document.getElementById("code").disabled = true;
-document.getElementById("quantite").disabled = true;
-document.querySelector('button[onclick="validerArticle()"]').disabled = true;
-
 
 function rechercherArticle() {
 
@@ -688,7 +680,7 @@ function afficherChoixScanner(){
  listesInventaire.forEach(liste=>{const b=document.createElement("button");b.type="button";b.className="inventory-choice";b.textContent=liste.nom;
  b.onclick=async()=>{if(liste.statut!=="EN_COURS"){msg.textContent="Cet inventaire est clôturé. Il ne peut plus être modifié.";msg.className="inventory-hint etat-ferme";return;}
  msg.textContent="Ouverture du comptage…";listeActiveId=String(liste.id);
- try{await chargerComptages();ouvertureComptageAutorisee=true;allerA("comptage");mettreAJourEtatFile();tenterSynchronisationFile();demarrerScanner();}
+ try{await chargerComptages();afficherSelection();ouvertureComptageAutorisee=true;allerA("comptage");mettreAJourEtatFile();demarrerScanner();}
  catch(e){msg.textContent="Impossible de charger cet inventaire : "+e.message;}};zone.appendChild(b);});
 }
 
@@ -855,65 +847,60 @@ async function annulerDernierScan(){
 
 function afficherComptages() {
     const zone = document.getElementById("listeComptages");
+    const recents = document.getElementById("derniersComptages");
+    if (!zone || !recents) return;
     zone.innerHTML = "";
-    if (!listeActiveId) { zone.textContent = "Sélectionne une liste."; return; }
-    const recents=document.getElementById("derniersComptages");const hist=document.getElementById("historiqueRecent");
-    const ordre=[...comptagesInventaire].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
-    const recentHTML=ordre.slice(0,5);recents.innerHTML="";hist.innerHTML="";
-    if(!recentHTML.length){recents.textContent="Aucun comptage récent.";hist.textContent="Aucun historique disponible.";}else recentHTML.forEach(a=>{const d=document.createElement("div");d.className="recent";d.textContent=(a.designation||a.code)+" — "+a.quantite+" — "+(a.date?new Date(a.date).toLocaleString("fr-FR"):"");recents.appendChild(d);hist.appendChild(d.cloneNode(true));});
-    if (comptagesInventaire.length === 0) { zone.textContent = "Aucun comptage enregistré."; return; }
+    recents.innerHTML = "";
 
-    const recherche=(document.getElementById("rechercheComptages")?.value||"").trim().toLowerCase();
-    const inventaire = listesInventaire.find(item => item.id === listeActiveId);
-    comptagesInventaire.filter(a=>[a.code,a.reference,a.designation].join(" ").toLowerCase().includes(recherche)).forEach(article => {
+    const ordre = [...comptagesInventaire].sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
+    const derniers = ordre.slice(0,5);
+    if (!listeActiveId) {
+        zone.textContent = "Sélectionne un inventaire pour afficher ses articles.";
+        recents.textContent = "Aucun comptage récent.";
+        return;
+    }
+
+    if (!derniers.length) recents.textContent = "Aucun comptage récent.";
+    else derniers.forEach(article => {
+        const item = document.createElement("div");
+        item.className = "recent";
+        item.textContent = (article.designation || article.code) + " — Qté : " + article.quantite +
+            (article.date ? " — " + new Date(article.date).toLocaleString("fr-FR") : "");
+        recents.appendChild(item);
+    });
+
+    const recherche = (document.getElementById("rechercheComptages")?.value || "").trim().toLowerCase();
+    const inventaire = listesInventaire.find(item => String(item.id) === String(listeActiveId));
+    const filtres = comptagesInventaire.filter(a =>
+        [a.code, a.reference, a.designation].join(" ").toLowerCase().includes(recherche)
+    );
+
+    if (!filtres.length) {
+        zone.textContent = comptagesInventaire.length ? "Aucun article ne correspond à la recherche." : "Aucun article compté dans cet inventaire.";
+        return;
+    }
+
+    filtres.forEach(article => {
         const ligne = document.createElement("div");
         ligne.className = "carte compact-item";
+        const entete = document.createElement("div");
+        entete.className = "sectionhead";
+        entete.style.marginBottom = "4px";
         const nom = document.createElement("strong");
         nom.textContent = article.designation || "Article sans désignation";
+        const menu = document.createElement("button");
+        menu.type = "button";
+        menu.className = "menu-dots";
+        menu.textContent = "⋮";
+        menu.setAttribute("aria-label", "Actions pour " + (article.designation || article.code));
+        entete.append(nom, menu);
+
         const details = document.createElement("div");
         details.className = "compact-item-meta";
         details.textContent = "Réf. : " + (article.reference || "—") +
-            "  ·  Code : " + article.code + "  ·  Qté : " + article.quantite;
+            " · Code : " + article.code + " · Quantité totale : " + article.quantite;
 
-        const boutonDetail = document.createElement("button");
-        boutonDetail.type = "button";
-        boutonDetail.className = "action-secondaire bouton-secondaire";
-        boutonDetail.textContent = "Voir le détail des comptages ▾";
-        const detailZone = document.createElement("div");
-        detailZone.style.display = "none";
-        detailZone.style.padding = "10px";
-        detailZone.style.background = "#fff";
-        detailZone.style.borderRadius = "6px";
-        detailZone.style.marginTop = "8px";
-
-        boutonDetail.onclick = async () => {
-            if (detailZone.style.display !== "none") {
-                detailZone.style.display = "none";
-                boutonDetail.textContent = "Voir le détail des comptages ▾";
-                return;
-            }
-            detailZone.style.display = "block";
-            boutonDetail.textContent = "Masquer le détail ▴";
-            if (detailZone.dataset.charge) return;
-            detailZone.textContent = "Chargement...";
-            try {
-                const resultat = await appelerAPI("obtenirHistoriqueComptages", {
-                    idInventaire: listeActiveId, codeBarres: article.code
-                });
-                detailZone.innerHTML = "";
-                resultat.comptages.forEach(comptage => {
-                    const p = document.createElement("p");
-                    p.textContent = "Quantité : " + comptage[5] +
-                        " | Utilisateur : " + comptage[6] +
-                        " | Date : " + (comptage[7] ? new Date(comptage[7]).toLocaleString("fr-FR") : "");
-                    detailZone.appendChild(p);
-                });
-                if (!resultat.comptages.length) detailZone.textContent = "Aucun détail disponible.";
-                detailZone.dataset.charge = "oui";
-            } catch (erreur) { detailZone.textContent = "Erreur de chargement : " + erreur.message; }
-        };
-        ligne.append(nom, details, boutonDetail, detailZone);
-
+        ligne.append(entete, details);
         if (utilisateurConnecte && utilisateurConnecte.role === "ADMIN" && inventaire && inventaire.statut === "EN_COURS") {
             const actions = document.createElement("div");
             actions.className = "actions-carte compact-actions";
@@ -924,28 +911,14 @@ function afficherComptages() {
             modifier.onclick = () => modifierComptageInterface(article);
             const supprimer = document.createElement("button");
             supprimer.type = "button";
-            supprimer.textContent = "Supprimer le comptage";
+            supprimer.textContent = "Supprimer l'article compté";
             supprimer.className = "bouton-danger";
             supprimer.onclick = () => supprimerComptageInterface(article);
             actions.append(modifier, supprimer);
             ligne.appendChild(actions);
-            ligne.tabIndex = 0;
-            ligne.setAttribute("role", "button");
-            ligne.setAttribute("aria-expanded", "false");
-            const basculerActions = () => {
-                actions.hidden = !actions.hidden;
-                ligne.setAttribute("aria-expanded", String(!actions.hidden));
-            };
-            ligne.addEventListener("click", event => {
-                if (event.target.closest("button")) return;
-                basculerActions();
-            });
-            ligne.addEventListener("keydown", event => {
-                if ((event.key === "Enter" || event.key === " ") && event.target === ligne) {
-                    event.preventDefault();
-                    basculerActions();
-                }
-            });
+            menu.onclick = () => { actions.hidden = !actions.hidden; };
+        } else {
+            menu.style.display = "none";
         }
         zone.appendChild(ligne);
     });
