@@ -183,7 +183,7 @@
     id="code"
     placeholder="Scanner ou saisir le code"
     autocomplete="off"
-    oninput="rechercherArticle()"
+    oninput="programmerRechercheArticle()"
     onkeydown="gererToucheScan(event)"
 >
 
@@ -265,7 +265,14 @@ function ouvrirChoixInventaire() {
 async function basculerPleinEcran(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){alert("Le mode plein écran n'est pas disponible sur cet appareil.");}}
 function mettreAJourEtatReseau(){const el=document.getElementById("etatReseau");if(!el)return;el.textContent=navigator.onLine?"● Connexion réseau disponible":"● Hors connexion — les opérations non confirmées doivent être vérifiées";el.className="statusbar "+(navigator.onLine?"online":"offline");}
 window.addEventListener("online",mettreAJourEtatReseau);window.addEventListener("offline",mettreAJourEtatReseau);mettreAJourEtatReseau();
-function appliquerFiltres(){afficherCatalogue();afficherComptages();}
+function appliquerFiltres(){
+    afficherComptages();
+    const champ = document.getElementById("rechercheCatalogue");
+    if (champ && document.activeElement === champ) {
+        clearTimeout(rechercheCatalogueTimer);
+        rechercheCatalogueTimer = setTimeout(rechercherCatalogueDistant, 350);
+    }
+}
 allerA("accueil");
 function nomInventaireActif() {
     const liste = listesInventaire.find(item => String(item.id) === String(listeActiveId));
@@ -402,7 +409,7 @@ async function connecterUtilisateur() {
         localStorage.setItem("jetonSession", resultat.jeton);
         utilisateurConnecte = resultat.utilisateur || null;
         appliquerDroitsInterface();
-        await chargerCatalogue();
+        initialiserCatalogueDistant();
         await chargerInventaires();
         await actualiserEtatFile();
         await tenterSynchronisationFile();
@@ -424,35 +431,67 @@ async function connecterUtilisateur() {
     }
 }
 
-// CHARGER LE CATALOGUE DEPUIS GOOGLE SHEETS
+// Le catalogue complet reste sur Google Sheets. Le téléphone ne reçoit que les résultats demandés.
+let rechercheCatalogueTimer = null;
+let rechercheCodeTimer = null;
+let numeroRechercheCode = 0;
+function programmerRechercheArticle() {
+    clearTimeout(rechercheCodeTimer);
+    rechercheCodeTimer = setTimeout(() => rechercherArticle(), 300);
+}
+
+function initialiserCatalogueDistant() {
+    catalogue = [];
+    const liste = document.getElementById("listeCatalogue");
+    if (liste) liste.textContent = "Saisis au moins 2 caractères pour rechercher dans le catalogue.";
+}
+
 async function chargerCatalogue() {
+    // Compatibilité avec les actions d'ajout/modification/suppression : aucun téléchargement intégral.
+    const champ = document.getElementById("rechercheCatalogue");
+    if (champ && champ.value.trim().length >= 2) await rechercherCatalogueDistant();
+    else initialiserCatalogueDistant();
+}
+
+async function rechercherCatalogueDistant() {
+    const champ = document.getElementById("rechercheCatalogue");
+    const liste = document.getElementById("listeCatalogue");
+    const terme = champ ? champ.value.trim() : "";
+    if (terme.length < 2) {
+        catalogue = [];
+        liste.textContent = "Saisis au moins 2 caractères pour rechercher dans le catalogue.";
+        return;
+    }
+    liste.textContent = "Recherche dans les 78 000+ articles…";
     try {
-        const resultat = await appelerAPI("obtenirArticles");
-        catalogue = (resultat.articles || []).slice(1).map(ligne => ({
-            code: String(ligne[0] || ""),
-            reference: String(ligne[1] || ""),
-            designation: String(ligne[2] || ""),
-            prix: ligne[3] || ""
+        const resultat = await appelerAPI("rechercherArticlesCatalogue", { terme: terme, limite: 40 });
+        if (champ.value.trim() !== terme) return;
+        catalogue = (resultat.articles || []).map(a => ({
+            code: String(a.codeBarres || ""), reference: String(a.reference || ""),
+            designation: String(a.designation || ""), prix: a.prix || 0
         }));
-        localStorage.setItem("catalogue", JSON.stringify(catalogue));
         afficherCatalogue();
-        console.log("Catalogue chargé depuis Google Sheets :", catalogue.length, "articles");
+        if (!catalogue.length) liste.textContent = "Aucun article trouvé.";
+        else {
+            const info = document.createElement("p");
+            info.className = "compact-item-meta";
+            info.textContent = catalogue.length + " résultat(s) affiché(s) au maximum.";
+            liste.appendChild(info);
+        }
     } catch (erreur) {
-        console.error("Erreur de chargement du catalogue :", erreur);
-        throw erreur;
+        liste.textContent = "Recherche impossible : " + erreur.message;
     }
 }
 
 function afficherCatalogue() {
     const liste = document.getElementById("listeCatalogue");
+    if (!liste) return;
     liste.innerHTML = "";
     if (!catalogue.length) {
-        liste.textContent = "Aucun article dans le catalogue.";
+        liste.textContent = "Saisis au moins 2 caractères pour rechercher dans le catalogue.";
         return;
     }
-    const recherche = (document.getElementById("rechercheCatalogue")?.value || "").trim().toLowerCase();
-    catalogue.filter(a => [a.code, a.reference, a.designation].join(" ").toLowerCase().includes(recherche))
-    .forEach(article => {
+    catalogue.forEach(article => {
         const ligne = document.createElement("div");
         ligne.className = "carte compact-item";
         const nom = document.createElement("strong");
@@ -461,36 +500,23 @@ function afficherCatalogue() {
         const details = document.createElement("div");
         details.className = "compact-item-meta";
         details.textContent = "Réf. : " + (article.reference || "—") + "  ·  Code : " + article.code;
-
         const actions = document.createElement("div");
         actions.className = "actions-carte compact-actions";
         actions.hidden = true;
         if (utilisateurConnecte && utilisateurConnecte.role === "ADMIN") {
             const modifier = document.createElement("button");
-            modifier.type = "button";
-            modifier.textContent = "Modifier";
+            modifier.type = "button"; modifier.textContent = "Modifier";
             modifier.onclick = event => { event.stopPropagation(); modifierArticleCatalogue(article); };
             const supprimer = document.createElement("button");
-            supprimer.type = "button";
-            supprimer.className = "bouton-danger";
-            supprimer.textContent = "Supprimer";
+            supprimer.type = "button"; supprimer.className = "bouton-danger"; supprimer.textContent = "Supprimer";
             supprimer.onclick = event => { event.stopPropagation(); supprimerArticleCatalogue(article); };
             actions.append(modifier, supprimer);
         }
-        ligne.tabIndex = 0;
-        ligne.setAttribute("role", "button");
-        ligne.setAttribute("aria-expanded", "false");
-        const basculer = () => {
-            if (!actions.childElementCount) return;
-            actions.hidden = !actions.hidden;
-            ligne.setAttribute("aria-expanded", String(!actions.hidden));
-        };
+        ligne.tabIndex = 0; ligne.setAttribute("role", "button"); ligne.setAttribute("aria-expanded", "false");
+        const basculer = () => { if (!actions.childElementCount) return; actions.hidden = !actions.hidden; ligne.setAttribute("aria-expanded", String(!actions.hidden)); };
         ligne.addEventListener("click", basculer);
-        ligne.addEventListener("keydown", event => {
-            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); basculer(); }
-        });
-        ligne.append(nom, details, actions);
-        liste.appendChild(ligne);
+        ligne.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); basculer(); } });
+        ligne.append(nom, details, actions); liste.appendChild(ligne);
     });
 }
 
@@ -505,7 +531,7 @@ async function modifierArticleCatalogue(article) {
     if (!Number.isFinite(prix) || prix < 0) { alert("Prix invalide."); return; }
     try {
         await appelerAPI("modifierArticle", { codeBarres: article.code, reference: reference.trim(), designation: designation.trim(), prix });
-        await chargerCatalogue();
+        initialiserCatalogueDistant();
         alert("Article modifié.");
     } catch (erreur) { alert("Modification impossible : " + erreur.message); }
 }
@@ -514,58 +540,50 @@ async function supprimerArticleCatalogue(article) {
     if (!confirm("Supprimer l'article « " + article.designation + " » du catalogue ?")) return;
     try {
         await appelerAPI("supprimerArticle", { codeBarres: article.code });
-        await chargerCatalogue();
+        initialiserCatalogueDistant();
         alert("Article supprimé.");
     } catch (erreur) { alert("Suppression impossible : " + erreur.message); }
 }
 
 afficherCatalogue();
 
-function rechercherArticle() {
-
+async function rechercherArticle() {
     const code = document.getElementById("code").value.trim();
-
     const designation = document.getElementById("designation");
     const reference = document.getElementById("reference");
     const statut = document.getElementById("statutArticle");
-
-    designation.value = "";
-    reference.value = "";
-
-    if (code === "") {
-        statut.textContent = "";
-        return;
-    }
-
-    const article = catalogue.find(
-        item => item.code === code
-    );
-
-    if (article) {
-
-        designation.value = article.designation;
-        reference.value = article.reference || "";
-
-        statut.textContent = "Article reconnu !";
-        statut.style.color = "green";
-
-    } else {
-
-        statut.textContent = "Article inconnu : " + code;
-        statut.style.color = "red";
-
+    const numero = ++numeroRechercheCode;
+    designation.value = ""; reference.value = "";
+    if (!code) { statut.textContent = ""; return; }
+    statut.textContent = "Recherche de l'article…"; statut.style.color = "#52606d";
+    try {
+        const resultat = await appelerAPI("rechercherArticleParCode", { codeBarres: code });
+        if (numero !== numeroRechercheCode || document.getElementById("code").value.trim() !== code) return;
+        const article = resultat.article;
+        if (article) {
+            designation.value = article.designation || "";
+            reference.value = article.reference || "";
+            statut.textContent = "Article reconnu !"; statut.style.color = "green";
+        } else {
+            statut.textContent = "Article inconnu : " + code; statut.style.color = "red";
+        }
+    } catch (erreur) {
+        if (numero === numeroRechercheCode) { statut.textContent = "Recherche impossible : " + erreur.message; statut.style.color = "red"; }
     }
 }
 
 function gererToucheScan(event) {
     if (event.key !== "Enter") return;
     event.preventDefault();
-    const designation = document.getElementById("designation").value.trim();
-    if (designation) {
-        const quantite = document.getElementById("quantite");
-        quantite.focus();
-        quantite.select();
-    }
+    const code = document.getElementById("code").value.trim();
+    if (!code) return;
+    clearTimeout(rechercheCodeTimer);
+    rechercherArticle().then(() => {
+        if (document.getElementById("designation").value.trim()) {
+            const quantite = document.getElementById("quantite");
+            quantite.focus(); quantite.select();
+        }
+    });
 }
 
 // La touche Entrée dans la quantité déclenche la même validation que le bouton.
@@ -1109,7 +1127,7 @@ async function restaurerSession() {
             chargement.style.display = "none";
             message.textContent = "";
 
-            await chargerCatalogue();
+            initialiserCatalogueDistant();
             await chargerInventaires();
             actualiserEtatFile();
             await tenterSynchronisationFile();
