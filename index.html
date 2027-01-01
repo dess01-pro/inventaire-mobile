@@ -21,7 +21,8 @@
 .queuebar{background:#fff4d6;color:#72520a;border:1px solid #e8d39b;border-radius:10px;padding:9px 12px;font-size:12px;margin:10px 0}
       .inventory-choice{display:block;width:100%;text-align:left;background:#e2f0d9;color:var(--ink);border:1px solid #d2e5c7;border-radius:13px;padding:14px 16px;margin:9px 0;min-height:54px;font-size:16px;font-weight:700;box-shadow:none}
       .inventory-choice.selected{border:2px solid var(--navy);background:#edf5e8}
-      .inventory-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.inventory-actions button{flex:1 1 145px}
+      .inventory-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+      #gestionInventaire .searchbar{margin-top:16px}.inventory-actions button{flex:1 1 145px}
       .compact-item{padding:11px 14px;margin:8px 0;cursor:pointer}.compact-item-name{display:block;font-size:15px;line-height:1.25}
       .compact-item-meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.3}.compact-actions{margin-top:10px}
       .searchbar{margin:8px 0 12px}.menu-dots{float:right;width:38px;min-height:36px;padding:0;background:#edf2f7;color:var(--navy);font-size:20px}.actions-carte[hidden]{display:none}.recent{border-left:3px solid #6d8fb5;padding:8px 10px;margin:7px 0;background:#f6f8fb;border-radius:0 8px 8px 0;font-size:13px}
@@ -96,15 +97,17 @@
 
 <p id="messageListe" class="inventory-hint">Appuie sur le nom d’un inventaire pour afficher ses actions.</p>
 <div id="actionsInventaire" class="inventory-actions"></div>
-<div class="carte" id="zoneListeComptagesInventaire">
-  <h2>Articles comptés dans cet inventaire</h2>
-  <p class="inventory-hint">Ouvre une fiche pour consulter ou modifier la quantité. Les scans individuels ne sont pas affichés ici.</p>
-  <input id="rechercheComptages" class="searchbar" placeholder="Filtrer par code, référence ou désignation…" oninput="appliquerFiltres()">
-  <div id="listeComptages">Sélectionne un inventaire pour afficher ses articles.</div>
-</div></section>
+</section>
 <section id="choixScanner" class="section page-hidden"><div class="sectionhead"><h2>Choisir l'inventaire à scanner</h2></div>
 <p class="inventory-hint">Sélectionne un inventaire pour commencer le comptage.</p><div id="listeInventairesScanner"></div>
 <p id="messageChoixScanner" class="inventory-hint" aria-live="polite"></p></section>
+<section id="gestionInventaire" class="section page-hidden">
+  <div class="sectionhead"><h2 id="titreGestionInventaire">Modifier la liste</h2></div>
+  <p class="inventory-hint">Articles de l’inventaire sélectionné. Les scans individuels restent dans l’espace Scanner.</p>
+  <button type="button" class="action-secondaire" onclick="allerA('inventaires')">← Retour aux inventaires</button>
+  <input id="rechercheComptages" class="searchbar" placeholder="Filtrer par code, référence ou désignation…" oninput="appliquerFiltres()">
+  <div id="listeComptages">Sélectionne un inventaire pour afficher ses articles.</div>
+</section>
 
 </div>
 
@@ -198,7 +201,7 @@ let pageActive = "accueil";
 let ouvertureComptageAutorisee = false;
 
 function allerA(id) {
-    const autorise = ["accueil", "inventaires", "choixScanner", "comptage", "catalogue", "historique", "administration"];
+    const autorise = ["accueil", "inventaires", "choixScanner", "comptage", "gestionInventaire", "catalogue", "historique", "administration"];
     if (!autorise.includes(id)) return;
     if (id === "comptage" && !ouvertureComptageAutorisee) {
         ouvrirChoixInventaire();
@@ -727,35 +730,28 @@ function afficherSelection() {
     const actions = document.getElementById("actionsInventaire");
     actions.innerHTML = "";
     const liste = listesInventaire.find(item => String(item.id) === String(listeActiveId));
-    const code = document.getElementById("code");
-    const quantite = document.getElementById("quantite");
-    const valider = document.getElementById("boutonValiderComptage");
-
+    message.textContent = "";
     if (!liste) {
-        message.textContent = "Appuie sur le nom d’un inventaire pour afficher ses actions.";
-        message.className = "inventory-hint";
-        code.disabled = true;
-        quantite.disabled = true;
-        valider.disabled = true;
-        afficherComptages();
         return;
     }
 
     const cloture = liste.statut !== "EN_COURS";
-    message.textContent = "Sélectionné : " + liste.nom + (cloture ? " — CLÔTURÉ" : " — EN COURS");
-    message.className = cloture ? "etat-ferme" : "etat-ouvert";
-
-    const demarrer = document.createElement("button");
-    demarrer.type = "button";
-    demarrer.textContent = "Ouvrir le comptage";
-    demarrer.disabled = cloture;
-    demarrer.onclick = () => { ouvertureComptageAutorisee = true; allerA("comptage"); };
-    actions.appendChild(demarrer);
+    const modifier = document.createElement("button");
+    modifier.type = "button";
+    modifier.textContent = "Modifier la liste";
+    modifier.disabled = cloture;
+    modifier.onclick = () => {
+        document.getElementById("titreGestionInventaire").textContent = "Articles de : " + liste.nom;
+        document.getElementById("rechercheComptages").value = "";
+        afficherComptages();
+        allerA("gestionInventaire");
+    };
+    actions.appendChild(modifier);
 
     const exportCSV = document.createElement("button");
     exportCSV.type = "button";
     exportCSV.className = "action-secondaire";
-    exportCSV.textContent = "Exporter Excel (CSV)";
+    exportCSV.textContent = "Exporter Excel";
     exportCSV.onclick = exporterCSV;
     actions.appendChild(exportCSV);
 
@@ -774,12 +770,6 @@ function afficherSelection() {
         cloturer.onclick = () => cloturerInventaireInterface(liste);
         actions.appendChild(cloturer);
     }
-
-    const autorise = Boolean(utilisateurConnecte && !cloture);
-    code.disabled = !autorise;
-    quantite.disabled = !autorise;
-    valider.disabled = !autorise;
-    afficherComptages();
 }
 
 async function cloturerInventaireInterface(liste) {
