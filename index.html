@@ -36,12 +36,45 @@
 
 <body>
 
+<div id="ecranChargementSession" role="status" aria-live="polite" style="
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    background: #f1f4f8;
+    color: #17365D;
+    text-align: center;
+">
+    <div style="
+        width: 44px;
+        height: 44px;
+        border: 4px solid #d5deea;
+        border-top-color: #17365D;
+        border-radius: 50%;
+        animation: rotationChargementSession .8s linear infinite;
+    "></div>
+    <div style="font-size: 18px; font-weight: 700;">INVENTAIRE MOBILE</div>
+    <div id="texteChargementSession" style="font-size: 14px; color: #52657d;">
+        Restauration de votre session…
+    </div>
+</div>
+<style>
+@keyframes rotationChargementSession {
+    to { transform: rotate(360deg); }
+}
+</style>
+
 <div id="ecranConnexion" style="
     position: fixed;
     inset: 0;
     z-index: 9999;
     background: #f1f4f8;
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -1084,16 +1117,21 @@ async function restaurerSession() {
     const ecran = document.getElementById("ecranConnexion");
     const message = document.getElementById("messageConnexion");
 
+    const chargement = document.getElementById("ecranChargementSession");
+
     if (!jeton) {
         restaurationTerminee = true;
+        chargement.style.display = "none";
         ecran.style.display = "flex";
         message.textContent = "";
         return;
     }
 
     restaurationEnCours = true;
-    ecran.style.display = "flex";
-    message.textContent = "Restauration de votre session…";
+    chargement.style.display = "flex";
+    ecran.style.display = "none";
+    document.getElementById("texteChargementSession").textContent =
+        "Restauration de votre session…";
 
     try {
         const resultat = await appelerAPI("verifierSession");
@@ -1102,6 +1140,7 @@ async function restaurerSession() {
             utilisateurConnecte = resultat.utilisateur;
             appliquerDroitsInterface();
             ecran.style.display = "none";
+            chargement.style.display = "none";
             message.textContent = "";
 
             await chargerCatalogue();
@@ -1117,6 +1156,7 @@ async function restaurerSession() {
         localStorage.removeItem("jetonSession");
         utilisateurConnecte = null;
         appliquerDroitsInterface();
+        chargement.style.display = "none";
         ecran.style.display = "flex";
         message.textContent = "Votre session a expiré. Reconnectez-vous.";
         restaurationTerminee = true;
@@ -1125,8 +1165,10 @@ async function restaurerSession() {
         // Une panne réseau ou une réponse serveur temporairement inaccessible
         // ne doit jamais effacer le jeton ni être assimilée à une déconnexion.
         console.warn("Restauration de session temporairement impossible :", erreur);
-        ecran.style.display = "flex";
-        message.textContent = "Connexion au serveur en cours… Votre session est conservée.";
+        chargement.style.display = "flex";
+        ecran.style.display = "none";
+        document.getElementById("texteChargementSession").textContent =
+            "Connexion au serveur… Votre session est conservée.";
 
         clearTimeout(delaiNouvelleTentative);
         delaiNouvelleTentative = setTimeout(function() {
