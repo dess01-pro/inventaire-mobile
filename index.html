@@ -1073,47 +1073,86 @@ if ("serviceWorker" in navigator) {
             });
     });
 }
+let restaurationEnCours = false;
+let restaurationTerminee = false;
+let delaiNouvelleTentative = null;
+
 async function restaurerSession() {
+    if (restaurationEnCours || restaurationTerminee) return;
+
     const jeton = localStorage.getItem("jetonSession");
-
-    // Aucun jeton enregistré : on laisse l'écran de connexion affiché.
-    if (!jeton) return;
-
+    const ecran = document.getElementById("ecranConnexion");
     const message = document.getElementById("messageConnexion");
 
-    try {
-        message.textContent = "Vérification de la session...";
+    if (!jeton) {
+        restaurationTerminee = true;
+        ecran.style.display = "flex";
+        message.textContent = "";
+        return;
+    }
 
+    restaurationEnCours = true;
+    ecran.style.display = "flex";
+    message.textContent = "Restauration de votre session…";
+
+    try {
         const resultat = await appelerAPI("verifierSession");
 
-        if (resultat.valide) {
-            utilisateurConnecte = resultat.utilisateur || null;
+        if (resultat.valide === true && resultat.utilisateur) {
+            utilisateurConnecte = resultat.utilisateur;
             appliquerDroitsInterface();
-            document.getElementById("ecranConnexion").style.display = "none";
+            ecran.style.display = "none";
             message.textContent = "";
+
             await chargerCatalogue();
             await chargerInventaires();
             actualiserEtatFile();
             await synchroniserFileComptages();
-        } else {
-            localStorage.removeItem("jetonSession");
+
+            restaurationTerminee = true;
+            return;
         }
 
+        // Le serveur a répondu clairement que le jeton n'est plus valide.
+        localStorage.removeItem("jetonSession");
+        utilisateurConnecte = null;
+        appliquerDroitsInterface();
+        ecran.style.display = "flex";
+        message.textContent = "Votre session a expiré. Reconnectez-vous.";
+        restaurationTerminee = true;
+
     } catch (erreur) {
-        // Une session refusée ou expirée doit être supprimée.
-        if (
-            erreur.message.includes("Session") ||
-            erreur.message.includes("Utilisateur désactivé")
-        ) {
-            localStorage.removeItem("jetonSession");
-            message.textContent = "Ta session a expiré. Reconnecte-toi.";
-        } else {
-            // En cas de problème Internet, on conserve le jeton.
-            message.textContent = "Impossible de vérifier la session. Vérifie ta connexion.";
-        }
+        // Une panne réseau ou une réponse serveur temporairement inaccessible
+        // ne doit jamais effacer le jeton ni être assimilée à une déconnexion.
+        console.warn("Restauration de session temporairement impossible :", erreur);
+        ecran.style.display = "flex";
+        message.textContent = "Connexion au serveur en cours… Votre session est conservée.";
+
+        clearTimeout(delaiNouvelleTentative);
+        delaiNouvelleTentative = setTimeout(function() {
+            restaurationEnCours = false;
+            restaurerSession();
+        }, 5000);
+    } finally {
+        restaurationEnCours = false;
     }
 }
 
+// Dès que le réseau revient, on retente immédiatement la restauration.
+window.addEventListener("online", function() {
+    if (localStorage.getItem("jetonSession") && !restaurationTerminee) {
+        clearTimeout(delaiNouvelleTentative);
+        restaurerSession();
+    }
+});
+
+// Reprise lorsque l'application mobile revient au premier plan.
+document.addEventListener("visibilitychange", function() {
+    if (!document.hidden && localStorage.getItem("jetonSession")) {
+        restaurationTerminee = false;
+        restaurerSession();
+    }
+});
 restaurerSession();
 </script>
 
