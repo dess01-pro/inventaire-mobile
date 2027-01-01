@@ -145,9 +145,8 @@
 <label>Code-barres</label>
 <input
     type="text"
-    inputmode="numeric"
-    pattern="[0-9]*"
-    enterkeyhint="done"
+    inputmode="text"
+    enterkeyhint="next"
     id="code"
     placeholder="Scanner ou saisir le code"
     autocomplete="off"
@@ -179,7 +178,7 @@
    
 
         <label>Quantité</label>
-        <input type="number" inputmode="numeric" pattern="[0-9]*" step="1" min="1" id="quantite" placeholder="0">
+        <input type="number" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" step="1" min="1" id="quantite" placeholder="0" autocomplete="off">
 
         <button id="boutonValiderComptage" onclick="validerArticle()">VALIDER</button>
 <button type="button" id="boutonAnnulerScan" class="undo-button" onclick="annulerDernierScan()" disabled>↶ Annuler mon dernier scan</button>
@@ -688,7 +687,7 @@ function afficherChoixScanner(){
  listesInventaire.forEach(liste=>{const b=document.createElement("button");b.type="button";b.className="inventory-choice";b.textContent=liste.nom;
  b.onclick=async()=>{if(liste.statut!=="EN_COURS"){msg.textContent="Cet inventaire est clôturé. Il ne peut plus être modifié.";msg.className="inventory-hint etat-ferme";return;}
  msg.textContent="Ouverture du comptage…";listeActiveId=String(liste.id);
- try{await chargerComptages();afficherSelection();ouvertureComptageAutorisee=true;allerA("comptage");mettreAJourEtatFile();demarrerScanner();}
+ try{await chargerComptages();afficherSelection();appliquerDroitsInterface();ouvertureComptageAutorisee=true;allerA("comptage");mettreAJourEtatFile();document.getElementById("code").disabled=false;document.getElementById("quantite").disabled=false;document.getElementById("code").focus({preventScroll:true});demarrerScanner();}
  catch(e){msg.textContent="Impossible de charger cet inventaire : "+e.message;}};zone.appendChild(b);});
 }
 
@@ -829,6 +828,27 @@ function afficherListes() {
         }
         zone.appendChild(ligne);
     });
+}
+
+// Stockage local IndexedDB de la file des comptages en attente.
+const NOM_BASE_LOCALE = "InventaireMobileLocal";
+const VERSION_BASE_LOCALE = 1;
+const STORE_COMPTAGES = "comptagesEnAttente";
+
+function ouvrirBaseLocale(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(new Error("IndexedDB n’est pas disponible dans ce navigateur."));return;}
+    const demande=window.indexedDB.open(NOM_BASE_LOCALE,VERSION_BASE_LOCALE);
+    demande.onupgradeneeded=event=>{
+      const db=event.target.result;
+      if(!db.objectStoreNames.contains(STORE_COMPTAGES)){
+        db.createObjectStore(STORE_COMPTAGES,{keyPath:"idOperation"});
+      }
+    };
+    demande.onsuccess=()=>resolve(demande.result);
+    demande.onerror=()=>reject(demande.error||new Error("Impossible d’ouvrir le stockage local."));
+    demande.onblocked=()=>reject(new Error("Le stockage local est occupé par un autre onglet."));
+  });
 }
 
 async function avecFileLocale(mode,fn){const db=await ouvrirBaseLocale();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE_COMPTAGES,mode);let value;try{value=fn(tx.objectStore(STORE_COMPTAGES));}catch(e){db.close();reject(e);return;}tx.oncomplete=()=>{db.close();resolve(value);};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||new Error("Écriture locale impossible."));};});}
@@ -1036,56 +1056,6 @@ async function chargerTableauBord() {
         zoneScans.textContent = "Tableau de bord momentanément indisponible.";
     }
 }
-
-let validationEnCours=false;
-async function validerArticle() {
-    if(validationEnCours)return;validationEnCours=true;
-    const code = document.getElementById("code").value.trim();
-    const reference = document.getElementById("reference").value.trim();
-    const designation = document.getElementById("designation").value.trim();
-    const quantite = document.getElementById("quantite").value;
-
-    if (!listeActiveId) {
-        alert("Merci de sélectionner une liste d'inventaire.");validationEnCours=false;
-        return;
-    }
-
-    if (
-        code === "" ||
-        designation === "" ||
-        quantite === "" ||
-        !Number.isSafeInteger(Number(quantite)) ||
-        Number(quantite) <= 0
-    ) {
-        alert("Merci de renseigner un code, une désignation et une quantité valide.");validationEnCours=false;
-        return;
-    }
-
-    try {
-        await appelerAPI("ajouterComptage", {
-            idInventaire: listeActiveId,
-            codeBarres: code,
-            reference: reference,
-            designation: designation,
-            quantite: Number(quantite)
-        });
-
-        await chargerComptages();
-        await chargerTableauBord();
-
-        document.getElementById("code").value = "";
-        document.getElementById("designation").value = "";
-        document.getElementById("quantite").value = "";
-        document.getElementById("reference").value = "";
-        document.getElementById("statutArticle").textContent = "";
-        document.getElementById("code").focus();
-
-    } catch (erreur) {
-        console.error("Erreur d'enregistrement :", erreur);
-        alert("Enregistrement non confirmé. Ne relance pas immédiatement : vérifie d'abord les comptages pour éviter un doublon. " + erreur.message);
-    } finally { validationEnCours=false; }
-}
-
 
 
 </script>
