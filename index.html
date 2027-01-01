@@ -278,7 +278,7 @@ async function appelerAPI(action, donnees = {}) {
         },
         body: JSON.stringify({
             action: action,
-            jeton: sessionStorage.getItem("jetonSession"),
+            jeton: localStorage.getItem("jetonSession"),
             ...donnees
         })
     });
@@ -326,7 +326,7 @@ function appliquerDroitsInterface() {
 async function deconnecterUtilisateur() {
     try { await appelerAPI("deconnexion"); }
     catch (erreur) { console.warn("Déconnexion serveur non confirmée :", erreur.message); }
-    sessionStorage.removeItem("jetonSession");
+    localStorage.removeItem("jetonSession");
     utilisateurConnecte = null;
     listesInventaire = [];
     comptagesInventaire = [];
@@ -358,7 +358,7 @@ async function connecterUtilisateur() {
             motDePasse: motDePasse
         });
 
-        sessionStorage.setItem("jetonSession", resultat.jeton);
+        localStorage.setItem("jetonSession", resultat.jeton);
         utilisateurConnecte = resultat.utilisateur || null;
         appliquerDroitsInterface();
 
@@ -857,7 +857,7 @@ async function ajouterFileComptage(op){await avecFileLocale("readwrite",st=>st.p
 async function retirerFileComptage(id){await avecFileLocale("readwrite",st=>st.delete(id));await actualiserEtatFile();}
 async function marquerFileAVerifier(id){await avecFileLocale("readwrite",st=>st.get(id).onsuccess=function(e){const op=e.target.result;if(op){op.statut="A_VERIFIER";st.put(op);}});await actualiserEtatFile();}
 async function actualiserEtatFile(){const el=document.getElementById("etatFileAttente");if(!el)return;try{const f=await lireFileComptages();el.style.display=f.length?"block":"none";const aVerifier=f.filter(x=>x.statut==="A_VERIFIER").length;el.textContent=f.length+" comptage(s) conservé(s) sur ce téléphone — "+(aVerifier?aVerifier+" à vérifier (réponse serveur incertaine).":"synchronisation en attente.");}catch(e){el.style.display="block";el.textContent="Stockage local indisponible : ne ferme pas l'application avant confirmation serveur.";}}
-async function tenterSynchronisationFile(){if(synchronisationEnCours||!navigator.onLine||!sessionStorage.getItem("jetonSession"))return;synchronisationEnCours=true;try{const f=await lireFileComptages();for(const op of f){if(!navigator.onLine)break;if(op.statut==="A_VERIFIER")continue;try{await appelerAPI("ajouterComptage",{idInventaire:op.idInventaire,codeBarres:op.codeBarres,reference:op.reference,designation:op.designation,quantite:op.quantite,idOperation:op.idOperation});await retirerFileComptage(op.idOperation); }catch(e){await marquerFileAVerifier(op.idOperation);console.warn("Confirmation de synchronisation incertaine; opération conservée sans nouvel envoi automatique.",e.message);}}if(listeActiveId)await chargerComptages();}finally{synchronisationEnCours=false;await actualiserEtatFile();}}
+async function tenterSynchronisationFile(){if(synchronisationEnCours||!navigator.onLine||!localStorage.getItem("jetonSession"))return;synchronisationEnCours=true;try{const f=await lireFileComptages();for(const op of f){if(!navigator.onLine)break;if(op.statut==="A_VERIFIER")continue;try{await appelerAPI("ajouterComptage",{idInventaire:op.idInventaire,codeBarres:op.codeBarres,reference:op.reference,designation:op.designation,quantite:op.quantite,idOperation:op.idOperation});await retirerFileComptage(op.idOperation); }catch(e){await marquerFileAVerifier(op.idOperation);console.warn("Confirmation de synchronisation incertaine; opération conservée sans nouvel envoi automatique.",e.message);}}if(listeActiveId)await chargerComptages();}finally{synchronisationEnCours=false;await actualiserEtatFile();}}
 window.addEventListener("online",()=>{mettreAJourEtatReseau();tenterSynchronisationFile();});window.addEventListener("offline",mettreAJourEtatReseau);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tenterSynchronisationFile();});setInterval(()=>{if(!document.hidden)tenterSynchronisationFile();},20000);
 async function validerArticle(){if(validationEnCours)return;validationEnCours=true;const btn=document.getElementById("boutonValiderComptage");btn.disabled=true;
@@ -1022,7 +1022,7 @@ async function supprimerInventaireInterface(liste) {
 async function chargerTableauBord() {
     const zoneListes = document.getElementById("tableauDernieresListes");
     const zoneScans = document.getElementById("tableauDerniersScans");
-    if (!zoneListes || !zoneScans || !sessionStorage.getItem("jetonSession")) return;
+    if (!zoneListes || !zoneScans || !localStorage.getItem("jetonSession")) return;
     try {
         const resultat = await appelerAPI("obtenirTableauBord");
         zoneListes.innerHTML = "";
@@ -1074,7 +1074,7 @@ if ("serviceWorker" in navigator) {
     });
 }
 async function restaurerSession() {
-    const jeton = sessionStorage.getItem("jetonSession");
+    const jeton = localStorage.getItem("jetonSession");
 
     // Aucun jeton enregistré : on laisse l'écran de connexion affiché.
     if (!jeton) return;
@@ -1096,7 +1096,7 @@ async function restaurerSession() {
             actualiserEtatFile();
             await synchroniserFileComptages();
         } else {
-            sessionStorage.removeItem("jetonSession");
+            localStorage.removeItem("jetonSession");
         }
 
     } catch (erreur) {
@@ -1105,7 +1105,7 @@ async function restaurerSession() {
             erreur.message.includes("Session") ||
             erreur.message.includes("Utilisateur désactivé")
         ) {
-            sessionStorage.removeItem("jetonSession");
+            localStorage.removeItem("jetonSession");
             message.textContent = "Ta session a expiré. Reconnecte-toi.";
         } else {
             // En cas de problème Internet, on conserve le jeton.
