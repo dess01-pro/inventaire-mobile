@@ -435,6 +435,9 @@ async function connecterUtilisateur() {
 let rechercheCatalogueTimer = null;
 let rechercheCodeTimer = null;
 let numeroRechercheCode = 0;
+// Cache mémoire limité aux articles déjà scannés/recherchés pendant cette session.
+const cacheArticlesScannes = new Map();
+const recherchesArticlesEnCours = new Map();
 function programmerRechercheArticle() {
     clearTimeout(rechercheCodeTimer);
     rechercheCodeTimer = setTimeout(() => rechercherArticle(), 300);
@@ -554,21 +557,38 @@ async function rechercherArticle() {
     const statut = document.getElementById("statutArticle");
     const numero = ++numeroRechercheCode;
     designation.value = ""; reference.value = "";
-    if (!code) { statut.textContent = ""; return; }
+    if (!code) { statut.textContent = ""; return null; }
     statut.textContent = "Recherche de l'article…"; statut.style.color = "#52606d";
     try {
-        const resultat = await appelerAPI("rechercherArticleParCode", { codeBarres: code });
-        if (numero !== numeroRechercheCode || document.getElementById("code").value.trim() !== code) return;
-        const article = resultat.article;
+        let article = cacheArticlesScannes.get(code);
+        if (!article) {
+            let requete = recherchesArticlesEnCours.get(code);
+            if (!requete) {
+                requete = appelerAPI("rechercherArticleParCode", { codeBarres: code })
+                    .then(resultat => resultat.article || null)
+                    .finally(() => recherchesArticlesEnCours.delete(code));
+                recherchesArticlesEnCours.set(code, requete);
+            }
+            article = await requete;
+            if (article) {
+                cacheArticlesScannes.set(code, article);
+                // Évite une croissance illimitée sur les longues sessions.
+                if (cacheArticlesScannes.size > 300) cacheArticlesScannes.delete(cacheArticlesScannes.keys().next().value);
+            }
+        }
+        if (numero !== numeroRechercheCode || document.getElementById("code").value.trim() !== code) return article;
         if (article) {
             designation.value = article.designation || "";
             reference.value = article.reference || "";
-            statut.textContent = "Article reconnu !"; statut.style.color = "green";
+            statut.textContent = cacheArticlesScannes.has(code) ? "Article reconnu ✓" : "Article reconnu !";
+            statut.style.color = "green";
         } else {
             statut.textContent = "Article inconnu : " + code; statut.style.color = "red";
         }
+        return article;
     } catch (erreur) {
         if (numero === numeroRechercheCode) { statut.textContent = "Recherche impossible : " + erreur.message; statut.style.color = "red"; }
+        return null;
     }
 }
 
@@ -883,7 +903,7 @@ async function validerArticle(){if(validationEnCours)return;validationEnCours=tr
  if(!inv||inv.statut!=="EN_COURS"){alert("Choisis un inventaire ouvert.");validationEnCours=false;btn.disabled=false;return;}
  if(!code||!designation||quantite===""||!Number.isSafeInteger(Number(quantite))||Number(quantite)<=0){alert("Merci de renseigner un code, une désignation et une quantité valide.");validationEnCours=false;btn.disabled=false;return;}
  const op={idOperation:crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(16).slice(2),idInventaire:String(listeActiveId),codeBarres:code,reference,designation,quantite:Number(quantite)};
- try{await ajouterFileComptage(op);["code","reference","designation","quantite"].forEach(id=>document.getElementById(id).value="");document.getElementById("statutArticle").textContent="";document.getElementById("statutScanner").textContent="Comptage enregistré sur le téléphone — synchronisation…";if(navigator.onLine)tenterSynchronisationFile();}
+ try{await ajouterFileComptage(op);["code","reference","designation","quantite"].forEach(id=>document.getElementById(id).value="");document.getElementById("statutArticle").textContent="";document.getElementById("statutScanner").textContent="Comptage enregistré — prêt pour le scan suivant.";document.getElementById("code").focus({preventScroll:true});if(navigator.onLine)tenterSynchronisationFile();}
  catch(e){alert("Impossible de sauvegarder localement : "+e.message+". Le comptage n'a pas été envoyé.");}
  finally{validationEnCours=false;btn.disabled=false;await actualiserEtatFile();}
 }
@@ -1003,7 +1023,7 @@ async function supprimerComptageInterface(article) {
 let scannerCodeBarres = null;
 
 let dernierCodeLu="", dernierScanA=0;
-function demarrerScanner(){const statut=document.getElementById("statutScanner");if(!listeActiveId){statut.textContent="Choisis d'abord un inventaire.";ouvrirChoixInventaire();return;}if(typeof Html5Qrcode==="undefined"){statut.textContent="Le moteur de lecture n'est pas chargé.";return;}if(scannerCodeBarres){arreterScanner();}scannerCodeBarres=new Html5Qrcode("lecteurCodeBarres");scannerCodeBarres.start({facingMode:"environment"},{fps:12,qrbox:{width:260,height:150}},function(codeLu){const maintenant=Date.now();if(codeLu===dernierCodeLu&&maintenant-dernierScanA<1800)return;dernierCodeLu=codeLu;dernierScanA=maintenant;document.getElementById("code").value=codeLu;rechercherArticle();statut.textContent="Code détecté : "+codeLu+" — saisie prête. Le scan continu reste actif.";},function(){}).catch(e=>{statut.textContent="Impossible de démarrer la caméra : "+e;});}
+function demarrerScanner(){const statut=document.getElementById("statutScanner");if(!listeActiveId){statut.textContent="Choisis d'abord un inventaire.";ouvrirChoixInventaire();return;}if(typeof Html5Qrcode==="undefined"){statut.textContent="Le moteur de lecture n'est pas chargé.";return;}if(scannerCodeBarres){arreterScanner();}scannerCodeBarres=new Html5Qrcode("lecteurCodeBarres");scannerCodeBarres.start({facingMode:"environment"},{fps:12,qrbox:{width:260,height:150}},function(codeLu){const maintenant=Date.now();if(codeLu===dernierCodeLu&&maintenant-dernierScanA<1800)return;dernierCodeLu=codeLu;dernierScanA=maintenant;document.getElementById("code").value=codeLu;rechercherArticle().then(article=>{if(article){const q=document.getElementById("quantite");q.focus({preventScroll:true});q.select();statut.textContent="Article prêt : "+(article.designation||codeLu)+". Saisis la quantité.";}else{document.getElementById("code").focus({preventScroll:true});}});statut.textContent="Code détecté : "+codeLu+" — recherche…";},function(){}).catch(e=>{statut.textContent="Impossible de démarrer la caméra : "+e;});}
 async function arreterScanner(){if(scannerCodeBarres){try{await scannerCodeBarres.stop();}catch(e){}try{await scannerCodeBarres.clear();}catch(e){}scannerCodeBarres=null;document.getElementById("statutScanner").textContent="Scanner arrêté.";}}
 
 
